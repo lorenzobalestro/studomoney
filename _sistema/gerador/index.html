@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b141a; }
+      #root { position: relative; width: 100%; height: 100%; font-family: Inter, sans-serif; color: #fff; }
+      #fundo { position: absolute; inset: 0; overflow: hidden; }
+      #fundo-in { position: absolute; left: 0; top: 0; width: 1080px; height: 5400px;
+        filter: blur(26px) brightness(0.6); }
+      .fb { position: absolute; border-radius: 28px; }
+      #veu { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25); }
+      .msg { position: absolute; inset: 0; }
+      .card { position: absolute; display: flex; flex-direction: column; gap: 26px; opacity: 0; }
+      .rec .card { left: 70px; align-items: flex-start; transform-origin: left center; }
+      .env .card { right: 70px; align-items: flex-end; transform-origin: right center; }
+      .reacoes { display: flex; align-items: center; gap: 30px; padding: 26px 34px;
+        background: rgba(38, 40, 42, 0.94); border-radius: 80px; font-size: 64px; line-height: 1; }
+      .mais-r { width: 72px; height: 72px; border-radius: 50%; background: #5a5c5e; color: #c9c9c9;
+        font-size: 56px; display: flex; align-items: center; justify-content: center; }
+      .balao { max-width: 780px; padding: 22px 30px 18px; border-radius: 26px; font-size: 42px;
+        line-height: 1.28; display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 22px; }
+      .rec .balao { background: #2a2c2e; }
+      .env .balao { background: #005c4b; }
+      .meta { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 29px;
+        color: rgba(255, 255, 255, 0.6); transform: translateY(4px); }
+      .ticks { width: 34px; height: 22px; }
+      .menu { width: 660px; display: flex; flex-direction: column; gap: 14px; }
+      .grupo { background: rgba(40, 42, 44, 0.96); border-radius: 28px; overflow: hidden; }
+      .item { display: flex; align-items: center; justify-content: space-between; height: 106px;
+        padding: 0 42px; font-size: 41px; border-bottom: 1.5px solid rgba(255, 255, 255, 0.09); }
+      .grupo .item:last-child { border-bottom: none; }
+      .item svg { width: 50px; height: 50px; fill: none; stroke: #fff; stroke-width: 1.6;
+        stroke-linecap: round; stroke-linejoin: round; }
+      .red { color: #ff453a; }
+      .red svg { stroke: #ff453a; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="51.65" data-width="1080" data-height="1920">
+      <div id="fundo"><div id="fundo-in"><div class="fb" style="left:60px;top:0px;width:286px;height:96px;background:#2a2c2e"></div><div class="fb" style="left:293px;top:149px;width:727px;height:150px;background:#0b5c49"></div><div class="fb" style="left:60px;top:357px;width:713px;height:96px;background:#2a2c2e"></div><div class="fb" style="left:679px;top:513px;width:341px;height:96px;background:#0b5c49"></div><div class="fb" style="left:432px;top:642px;width:588px;height:96px;background:#0b5c49"></div><div class="fb" style="left:394px;top:799px;width:626px;height:210px;background:#0b5c49"></div><div class="fb" style="left:599px;top:1032px;width:421px;height:96px;background:#0b5c49"></div><div class="fb" style="left:521px;top:1188px;width:499px;height:96px;background:#0b5c49"></div><div class="fb" style="left:60px;top:1318px;width:471px;height:150px;background:#2a2c2e"></div><div class="fb" style="left:60px;top:1491px;width:730px;height:150px;background:#2a2c2e"></div><div class="fb" style="left:499px;top:1675px;width:521px;height:96px;background:#0b5c49"></div><div class="fb" style="left:60px;top:1828px;width:559px;height:96px;background:#2a2c2e"></div><div class="fb" style="left:60px;top:1980px;width:365px;height:210px;background:#2a2c2e"></div><div class="fb" style="left:60px;top:2242px;width:365px;height:210px;background:#2a2c2e"></div><div class="fb" style="left:366px;top:2492px;width:654px;height:210px;background:#0b5c49"></div><div class="fb" style="left:701px;top:2744px;width:319px;height:96px;background:#0b5c49"></div><div class="fb" style="left:448px;top:2878px;width:572px;height:96px;background:#0b5c49"></div><div class="fb" style="left:643px;top:3007px;width:377px;height:96px;background:#0b5c49"></div><div class="fb" style="left:60px;top:3131px;width:438px;height:210px;background:#2a2c2e"></div><div class="fb" style="left:602px;top:3392px;width:418px;height:96px;background:#0b5c49"></div><div class="fb" style="left:436px;top:3509px;width:584px;height:210px;background:#0b5c49"></div><div class="fb" style="left:601px;top:3761px;width:419px;height:210px;background:#0b5c49"></div><div class="fb" style="left:60px;top:4006px;width:380px;height:96px;background:#2a2c2e"></div><div class="fb" style="left:381px;top:4129px;width:639px;height:150px;background:#0b5c49"></div><div class="fb" style="left:60px;top:4330px;width:392px;height:210px;background:#2a2c2e"></div><div class="fb" style="left:586px;top:4572px;width:434px;height:210px;background:#0b5c49"></div><div class="fb" style="left:60px;top:4825px;width:484px;height:96px;background:#2a2c2e"></div><div class="fb" style="left:639px;top:4961px;width:381px;height:150px;background:#0b5c49"></div><div class="fb" style="left:60px;top:5133px;width:519px;height:210px;background:#2a2c2e"></div></div><div id="veu"></div></div>
+      
+      <div id="m0" class="clip msg env" data-start="0.0" data-duration="3.12" data-track-index="2">
+        <div class="card" id="c0" style="top:250px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Oi, vc é o Rafa da faculdade?</span><span class="meta"><span class="hora">23:10</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m1" class="clip msg rec" data-start="2.77" data-duration="2.76" data-track-index="3">
+        <div class="card" id="c1" style="top:233px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Sou eu sim, e vc?</span><span class="meta"><span class="hora">23:10</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m2" class="clip msg env" data-start="5.18" data-duration="3.48" data-track-index="2">
+        <div class="card" id="c2" style="top:204px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Sou a Camila, fazia ADM no prédio do lado</span><span class="meta"><span class="hora">23:11</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m3" class="clip msg rec" data-start="8.31" data-duration="2.97" data-track-index="3">
+        <div class="card" id="c3" style="top:263px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Ahh lembro vagamente kkk</span><span class="meta"><span class="hora">23:11</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m4" class="clip msg env" data-start="10.93" data-duration="3.09" data-track-index="2">
+        <div class="card" id="c4" style="top:206px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Vc mudou muito, tá mais gato</span><span class="meta"><span class="hora">23:11</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m5" class="clip msg rec" data-start="13.67" data-duration="3.24" data-track-index="3">
+        <div class="card" id="c5" style="top:265px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Kkkk obrigado, vc também tá linda</span><span class="meta"><span class="hora">23:11</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m6" class="clip msg env" data-start="16.56" data-duration="3.06" data-track-index="2">
+        <div class="card" id="c6" style="top:188px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Ainda namora aquela menina?</span><span class="meta"><span class="hora">23:12</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m7" class="clip msg rec" data-start="19.27" data-duration="2.79" data-track-index="3">
+        <div class="card" id="c7" style="top:263px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">A Paty? Namoro sim</span><span class="meta"><span class="hora">23:12</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m8" class="clip msg env" data-start="21.71" data-duration="2.97" data-track-index="2">
+        <div class="card" id="c8" style="top:203px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">E tá tudo bem entre vcs?</span><span class="meta"><span class="hora">23:12</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m9" class="clip msg rec" data-start="24.33" data-duration="3.21" data-track-index="3">
+        <div class="card" id="c9" style="top:220px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Mais ou menos, ela anda estranha</span><span class="meta"><span class="hora">23:12</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m10" class="clip msg env" data-start="27.19" data-duration="2.67" data-track-index="2">
+        <div class="card" id="c10" style="top:219px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Estranha como?</span><span class="meta"><span class="hora">23:12</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m11" class="clip msg rec" data-start="29.51" data-duration="3.06" data-track-index="3">
+        <div class="card" id="c11" style="top:225px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Acho que ela tá me testando</span><span class="meta"><span class="hora">23:14</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m12" class="clip msg env" data-start="32.22" data-duration="2.97" data-track-index="2">
+        <div class="card" id="c12" style="top:196px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Testando? Kkkk que ideia</span><span class="meta"><span class="hora">23:14</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m13" class="clip msg rec" data-start="34.84" data-duration="3.45" data-track-index="3">
+        <div class="card" id="c13" style="top:226px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Sério. Inclusive contratei um teste nela</span><span class="meta"><span class="hora">23:15</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m14" class="clip msg env" data-start="37.94" data-duration="2.55" data-track-index="2">
+        <div class="card" id="c14" style="top:232px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Vc o quê??</span><span class="meta"><span class="hora">23:15</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m15" class="clip msg rec" data-start="40.14" data-duration="3.33" data-track-index="3">
+        <div class="card" id="c15" style="top:175px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Contratei uma moça pra puxar assunto</span><span class="meta"><span class="hora">23:15</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m16" class="clip msg rec" data-start="43.12" data-duration="2.97" data-track-index="2">
+        <div class="card" id="c16" style="top:205px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Ela caiu em 10 minutos 😬</span><span class="meta"><span class="hora">23:16</span></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Favoritar</span><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></div><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m17" class="clip msg env" data-start="45.74" data-duration="3.06" data-track-index="3">
+        <div class="card" id="c17" style="top:176px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Bom, agora quem caiu foi vc</span><span class="meta"><span class="hora">23:16</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+      <div id="m18" class="clip msg env" data-start="48.45" data-duration="3.15" data-track-index="2">
+        <div class="card" id="c18" style="top:225px">
+          <div class="reacoes"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span><span class="mais-r">+</span></div>
+          <div class="balao"><span class="txt">Quem me contratou foi a Paty 🫢</span><span class="meta"><span class="hora">23:17</span><svg class="ticks" viewBox="0 0 18 11"><path d="M1 6l3 3 6-7.5M7.5 8.5l1 1 7.5-8.5" fill="none" stroke="#53bdeb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="menu"><div class="grupo"><div class="item"><span>Responder</span><svg viewBox="0 0 24 24"><path d="M10 6L4 12l6 6"/><path d="M4 12h9a7 7 0 017 7"/></svg></div><div class="item"><span>Encaminhar</span><svg viewBox="0 0 24 24"><path d="M14 6l6 6-6 6"/><path d="M20 12h-9a7 7 0 00-7 7"/></svg></div><div class="item"><span>Copiar</span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M5 16V5a2 2 0 012-2h8"/></svg></div><div class="item"><span>Editar</span><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></div><div class="item"><span>Dados</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg></div><div class="item red"><span>Apagar</span><svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></div></div><div class="grupo mais"><div class="item"><span>Mais...</span></div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#c0", {opacity: 1, scale: 1, y: 0}, 0);
+      tl.to("#c0", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 2.77);
+      tl.fromTo("#c1", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 2.77);
+      tl.to("#c1", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 5.18);
+      tl.to("#fundo-in", {y: -211, duration: 0.6, ease: "power2.inOut"}, 2.62);
+      tl.fromTo("#c2", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 5.18);
+      tl.to("#c2", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 8.31);
+      tl.to("#fundo-in", {y: -509, duration: 0.6, ease: "power2.inOut"}, 5.03);
+      tl.fromTo("#c3", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 8.31);
+      tl.to("#c3", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 10.93);
+      tl.to("#fundo-in", {y: -739, duration: 0.6, ease: "power2.inOut"}, 8.16);
+      tl.fromTo("#c4", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 10.93);
+      tl.to("#c4", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 13.67);
+      tl.to("#fundo-in", {y: -1018, duration: 0.6, ease: "power2.inOut"}, 10.78);
+      tl.fromTo("#c5", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 13.67);
+      tl.to("#c5", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 16.56);
+      tl.to("#fundo-in", {y: -1243, duration: 0.6, ease: "power2.inOut"}, 13.52);
+      tl.fromTo("#c6", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 16.56);
+      tl.to("#c6", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 19.27);
+      tl.to("#fundo-in", {y: -1540, duration: 0.6, ease: "power2.inOut"}, 16.41);
+      tl.fromTo("#c7", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 19.27);
+      tl.to("#c7", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 21.71);
+      tl.to("#fundo-in", {y: -1775, duration: 0.6, ease: "power2.inOut"}, 19.12);
+      tl.fromTo("#c8", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 21.71);
+      tl.to("#c8", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 24.33);
+      tl.to("#fundo-in", {y: -1984, duration: 0.6, ease: "power2.inOut"}, 21.56);
+      tl.fromTo("#c9", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 24.33);
+      tl.to("#c9", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 27.19);
+      tl.to("#fundo-in", {y: -2227, duration: 0.6, ease: "power2.inOut"}, 24.18);
+      tl.fromTo("#c10", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 27.19);
+      tl.to("#c10", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 29.51);
+      tl.to("#fundo-in", {y: -2473, duration: 0.6, ease: "power2.inOut"}, 27.04);
+      tl.fromTo("#c11", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 29.51);
+      tl.to("#c11", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 32.22);
+      tl.to("#fundo-in", {y: -2733, duration: 0.6, ease: "power2.inOut"}, 29.36);
+      tl.fromTo("#c12", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 32.22);
+      tl.to("#c12", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 34.84);
+      tl.to("#fundo-in", {y: -2956, duration: 0.6, ease: "power2.inOut"}, 32.07);
+      tl.fromTo("#c13", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 34.84);
+      tl.to("#c13", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 37.94);
+      tl.to("#fundo-in", {y: -3191, duration: 0.6, ease: "power2.inOut"}, 34.69);
+      tl.fromTo("#c14", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 37.94);
+      tl.to("#c14", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 40.14);
+      tl.to("#fundo-in", {y: -3368, duration: 0.6, ease: "power2.inOut"}, 37.79);
+      tl.fromTo("#c15", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 40.14);
+      tl.to("#c15", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 43.12);
+      tl.to("#fundo-in", {y: -3573, duration: 0.6, ease: "power2.inOut"}, 39.99);
+      tl.fromTo("#c16", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 43.12);
+      tl.to("#c16", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 45.74);
+      tl.to("#fundo-in", {y: -3801, duration: 0.6, ease: "power2.inOut"}, 42.97);
+      tl.fromTo("#c17", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 45.74);
+      tl.to("#c17", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 48.45);
+      tl.to("#fundo-in", {y: -4030, duration: 0.6, ease: "power2.inOut"}, 45.59);
+      tl.fromTo("#c18", {opacity: 0, scale: 0.94, y: 24}, {opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "power2.out"}, 48.45);
+      tl.to("#c18", {opacity: 0, scale: 0.97, duration: 0.3, ease: "power1.in"}, 51.25);
+      tl.to("#fundo-in", {y: -4212, duration: 0.6, ease: "power2.inOut"}, 48.3);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

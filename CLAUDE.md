@@ -1,0 +1,9 @@
+# Regras do projeto (Estúdio de Recortes / studomoney)
+
+- Responda em português, curto e direto.
+- O usuário faz as tarefas de vídeo dentro do app. No começo de uma tarefa sobre os vídeos, leia `_sistema/estudio/dados.json` (`atividade` com tipo "voce" = ações do usuário; `videos` = marca bom/ruim, nota, capa/conversa/legenda/música) em vez de perguntar o que ele fez.
+- Para agir no app, prefira a API com o servidor rodando (http://127.0.0.1:8765): `GET /api/estado`, `/api/videos`; `POST /api/gerar`, `/api/videos/refazer`, `/api/videos/refazer_lote`, `/api/perfis/trocar|criar|renomear`. O servidor guarda `dados.json` na memória e sobrescreve o arquivo: não edite `dados.json` à mão com o app aberto.
+- Perfis: `dados.json` → `perfis` + `perfil` ativo. Cada perfil tem suas fotos e vídeos prontos; conversas, músicas e legendas são compartilhadas. Perfil p1 usa as pastas da raiz; os outros vivem em `Perfis/<nome>/`.
+- Nunca apague arquivos de vez: mova para `_arquivo/`.
+- Depois de editar `servidor.py` ou `chat.py`, o servidor reinicia sozinho quando nada está rodando e a janela recarrega quando `web/` muda. Não mate o servidor pelo chat de dentro do app: o Claude roda dentro dele.
+- Histórico do que já foi feito: `chats/INDICE.md` e as conversas em `chats/claude-code/`.

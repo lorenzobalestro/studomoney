@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estúdio de Recortes</title>
+<link rel="icon" href="/web/icone.png">
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="marca">
+      <div class="logo"><svg viewBox="0 0 24 24" class="i"><path d="M7 4v16l13-8z"/></svg></div>
+      <div><b>Estúdio de Recortes</b><small>Aplicativo local</small></div>
+    </div>
+    <div class="perfil" id="perfil" onclick="abrirPerfis()" title="Trocar de perfil"></div>
+    <nav id="menu"></nav>
+    <div class="lado-rodape">
+      <div class="caixa-status" id="caixaStatus" onclick="ir('fila')">
+        <div class="ic" id="statusIc"></div>
+        <div><b id="statusN">0</b><small id="statusTxt">montando agora</small></div>
+      </div>
+      <div class="versao"><span>v1.0.0</span><a onclick="ir('config')" title="Configurações" id="engrenagem"></a></div>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div class="migalha"><span>Estúdio</span><span id="seta"></span><b id="migalha">Painel</b></div>
+      <div class="esp"></div>
+      <label class="busca"><span id="lupa"></span><input id="busca" placeholder="Buscar nesta tela"><kbd>Ctrl K</kbd></label>
+      <div class="pilula" id="pilula" onclick="ir('fila')">0 na fila</div>
+      <button class="btn pri" onclick="ir('criar')"><span id="maisTopo"></span>Novo vídeo</button>
+      <button class="btn chat-btn" id="chatBtn" onclick="chatAbrir()" title="Mostrar / esconder o chat (Ctrl+J)"><span id="chatIc"></span>Claude</button>
+      <div class="ctl" id="ctl"></div>
+    </header>
+    <div class="alerta-auto" id="alertaAuto"></div>
+    <div class="conteudo" id="tela"></div>
+  </main>
+</div>
+<div class="fundo" id="fundo" onclick="if(event.target===this)fecharModal()"><div id="modal"></div></div>
+<div class="fundo fundo2" id="fundo2" onclick="if(event.target===this)fecharDialogo(false)"><div id="dialogo"></div></div>
+<div class="chat" id="chat">
+  <div class="chat-alca" id="chatAlca" title="Arraste para mudar a largura (duplo clique volta ao normal)"></div>
+  <div class="chat-topo">
+    <div><b>Claude</b><small id="chatSub">Peça qualquer coisa do estúdio</small></div>
+    <div class="esp"></div>
+    <button class="btn fant peq" onclick="chatNova()" title="Começar conversa nova">Nova</button>
+    <button class="btn fant peq" onclick="chatLargo()" title="Alargar / estreitar o chat" id="chatLarg"></button>
+    <button class="btn fant peq" onclick="chatFechar()" title="Esconder (Ctrl+J)" id="chatX"></button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-pe">
+    <textarea class="inp" id="chatTxt" rows="2" placeholder="Ex.: separa mais 5 vídeos de cada conta para postar"></textarea>
+    <button class="btn pri" id="chatEnviar" onclick="chatEnviar()">Enviar</button>
+  </div>
+</div>
+<div class="aviso" id="avisos"></div>
+<script src="/web/app.js"></script>
+</body>
+</html>

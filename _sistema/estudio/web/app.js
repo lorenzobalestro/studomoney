@@ -1,0 +1,1241 @@
+// Estúdio de Recortes: interface. Conversa com servidor.py pela API local.
+const P = {
+  painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  camadas: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  fila: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  filme: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18"/>',
+  conversa: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  imagem: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  musica: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  texto: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
+  pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  estrela: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  lixo: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  abrir: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1M3 7v10a2 2 0 0 0 2 2h12l4-8H8l-3 8"/>',
+  refazer: '<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/>',
+  baixar: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  busca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  seta: '<path d="m9 6 6 6-6 6"/>',
+  esq: '<path d="m15 6-6 6 6 6"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  alerta: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  largura: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  embaralhar: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+};
+const ic = (n, c = "") => `<svg viewBox="0 0 24 24" class="i ${c}">${P[n] || ""}</svg>`;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const js = v => esc(JSON.stringify(v ?? ""));  // valor seguro dentro de onclick="..."
+const media = r => "/media/" + r.split("/").map(encodeURIComponent).join("/");
+const thumb = (r, t = 1.5, w = 300, v = "") => `/api/thumb?f=${encodeURIComponent(r)}&t=${t}&w=${w}${v ? "&v=" + Math.round(v) : ""}`;
+const nomeArq = r => r.split("/").pop().replace(/\.[^.]+$/, "");
+const linhasLeg = l => (l || "").split("|").join("\n");
+const durTxt = s => s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : "";
+function ha(t) {
+  const s = Date.now() / 1000 - t;
+  if (s < 60) return "Agora";
+  if (s < 3600) return `Há ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `Há ${Math.floor(s / 3600)} h`;
+  return `Há ${Math.floor(s / 86400)} d`;
+}
+async function api(url, corpo) {
+  const r = await fetch(url, corpo === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.erro) throw new Error(j.erro || "Erro no servidor");
+  return j;
+}
+function aviso(msg, tipo = "", ms = 4200) {
+  const d = document.createElement("div");
+  d.className = "toast " + tipo; d.textContent = msg;
+  $("#avisos").appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+async function tentar(fn, ok) {
+  try { const r = await fn(); if (ok) aviso(ok, "ok"); return r; } catch (e) { aviso(e.message, "erro"); }
+}
+
+// ---------- estado ----------
+const S = { estado: null, capas: [], conversas: [], musicas: [], videos: [], legendas: {}, bib: [], q: "", rota: "painel" };
+async function carregar(...q) {
+  const mapa = { capas: "/api/capas", conversas: "/api/conversas", musicas: "/api/musicas", videos: "/api/videos", legendas: "/api/legendas", bib: "/api/biblioteca" };
+  await Promise.all(q.map(async k => { S[k] = await api(mapa[k]); }));
+}
+// Criar: uma capa + uma ou mais conversas. C.conversa = a conversa em foco (legenda/prévia); cada conversa guarda a sua legenda.
+const C = { capa: null, conversa: null, conversas: [], legs: {}, musica_modo: "original", musica: "", estilos: null };
+Object.defineProperty(C, "legenda", { get() { return C.legs[C.conversa || "_"] ?? ""; }, set(v) { C.legs[C.conversa || "_"] = v; } });
+const L = { capas: new Set(), conversas: new Set(), legenda_modo: "auto", legenda: "", musica_modo: "original", musica: "", estilos: null };
+
+const MENU = [
+  ["Principal"],
+  ["painel", "Painel", "painel"],
+  ["criar", "Criar vídeo", "mais"],
+  ["lote", "Criar em lote", "camadas"],
+  ["fila", "Fila", "fila", () => S.estado ? S.estado.stats.rodando + S.estado.stats.na_fila || "" : ""],
+  ["Biblioteca"],
+  ["prontos", "Vídeos prontos", "filme", () => S.estado?.stats.videos ?? ""],
+  ["separar", "Para postar", "baixar", () => S.estado?.stats.separados || ""],
+  ["postados", "Postados", "ok", () => S.estado?.stats.postados || ""],
+  ["agendados", "Agendados", "calendario", () => { const n = agNovos(); return n ? `<b class="novo" title="${n} novidade(s)">${n}</b>` : (S.estado?.agendados || []).filter(a => a.status === "agendado").length || ""; }],
+  ["conversas", "Conversas", "conversa", () => S.estado ? `${S.estado.stats.conversas}/${S.estado.stats.conversas_total}` : ""],
+  ["capas", "Capas", "imagem", () => S.estado?.stats.capas ?? ""],
+  ["musicas", "Músicas", "musica", () => S.estado?.stats.musicas ?? ""],
+  ["legendas", "Legendas", "texto"],
+  ["biblioteca", "Organizador", "pasta"],
+  ["Sistema"],
+  ["config", "Configurações", "config"],
+];
+const TITULOS = Object.fromEntries(MENU.filter(m => m.length > 1).map(m => [m[0], m[1]]));
+
+let menuAntes = "";
+function menu() {
+  const h = MENU.map(m => m.length === 1 ? `<div class="grupo">${m[0]}</div>` :
+    `<a class="${S.rota === m[0] ? "ativo" : ""}" title="${m[1]}" onclick="ir('${m[0]}')">${ic(m[2])}<span>${m[1]}</span><span class="n">${m[3] ? m[3]() : ""}</span></a>`).join("");
+  if (h !== menuAntes) { $("#menu").innerHTML = h; menuAntes = h; }
+}
+function barraTopo() {
+  const st = S.estado?.stats; if (!st) return;
+  const ativos = st.rodando + st.na_fila;
+  $("#pilula").textContent = ativos ? `${st.rodando} montando · ${st.na_fila} na fila` : "Fila vazia";
+  $("#pilula").classList.toggle("on", ativos > 0);
+  $("#statusN").textContent = st.rodando;
+  $("#statusTxt").textContent = st.na_fila ? `montando · ${st.na_fila} esperando` : "montando agora";
+  $("#caixaStatus").classList.toggle("ativo", st.rodando > 0);
+}
+
+async function ir(rota) {
+  const pl = $("#player"); if (pl) pl.pause(); tocando = null;
+  if (legsSujas) salvarLegs(true);
+  S.rota = rota; S.q = ""; $("#busca").value = "";
+  location.hash = rota;
+  $("#migalha").textContent = TITULOS[rota] || "";
+  menu();
+  $("#tela").innerHTML = `<div class="vazio">Carregando…</div>`;
+  await TELAS[rota]();
+  $("#tela").scrollTop = 0;
+}
+function redesenhar() { TELAS[S.rota](true); }
+const filtra = (lista, f) => !S.q ? lista : lista.filter(x => f(x).toLowerCase().includes(S.q.toLowerCase()));
+
+// ---------- telas ----------
+const TELAS = {};
+
+TELAS.painel = async () => {
+  await carregar("videos");
+  const st = S.estado.stats;
+  const recentes = S.videos.slice(0, 8);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Painel</h1><p>Visão geral dos seus vídeos, conversas e músicas.</p></div></div>
+  <div class="stats">
+    ${stat("filme", st.videos, "Vídeos prontos", true)}
+    ${stat("estrela", st.bons, "Aprovados")}
+    ${stat("conversa", `${st.conversas}`, "Conversas ativas")}
+    ${stat("musica", st.musicas, "Músicas")}
+  </div>
+  <div class="rapidas">
+    ${rapida("mais", "Criar novo vídeo", "Uma capa + uma conversa", "criar")}
+    ${rapida("camadas", "Criar em lote", "Várias capas × conversas", "lote")}
+    ${rapida("imagem", "Adicionar capa", "Foto nova para a intro", "capas")}
+    ${rapida("baixar", "Baixar música", "Pelo nome, do YouTube", "musicas")}
+  </div>
+  <div class="duas">
+    <div class="card"><div class="card-cab"><h3>Vídeos recentes</h3><span class="lnk" onclick="ir('prontos')">Ver todos</span></div>
+      ${recentes.length ? recentes.map(v => `
+        <div class="linha" onclick="abrirVideo(${js(v.rel)})" style="cursor:pointer">
+          <img class="mini" loading="lazy" src="${thumb(v.rel, 1.2, 120)}">
+          <div class="meio"><b>${esc(v.pasta ? v.pasta + " / " + v.nome : v.nome)}</b><small>${esc((v.legenda || "").split("|")[0])}</small></div>
+          ${v.marca ? `<span class="etiq ${v.marca}">${v.marca === "bom" ? "Aprovado" : "Reprovado"}</span>` : ""}
+          <span class="quando">${ha(v.criado)}</span>
+          <button class="btn peq" onclick="event.stopPropagation();abrirVideo(${js(v.rel)})">${ic("play")}Abrir</button>
+        </div>`).join("") : `<div class="vazio">${ic("filme")}Nenhum vídeo ainda.</div>`}
+    </div>
+    <div class="card"><div class="card-cab"><h3>Atividade recente</h3></div>
+      <div id="ativ">${atividadeHtml()}</div>
+    </div>
+  </div>`;
+};
+const stat = (i, n, t, azul) => `<div class="card stat"><div class="ic ${azul ? "azul" : ""}">${ic(i)}</div><div><b>${n}</b><small>${t}</small></div></div>`;
+const rapida = (i, t, s, r) => `<div class="card rapida" onclick="ir('${r}')"><div class="ic">${ic(i)}</div><div><b>${t}</b><small>${s}</small></div></div>`;
+function atividadeHtml() {
+  const a = S.estado.atividade;
+  if (!a.length) return `<div class="vazio">Nada por aqui ainda.</div>`;
+  return a.slice(0, 14).map(x => `<div class="ativ ${x.tipo}"><span class="ic">${ic(x.tipo === "ok" ? "ok" : x.tipo === "erro" ? "alerta" : "info")}</span><span>${esc(x.msg)}</span><time>${ha(x.t)}</time></div>`).join("");
+}
+
+// ----- criar (um vídeo) -----
+TELAS.criar = async (so) => {
+  if (!so) await carregar("capas", "conversas", "musicas", "legendas");
+  if (!C.estilos) C.estilos = [...S.estado.config.estilos];
+  const capas = S.capas.filter(c => c.ativa);
+  const convs = filtra(S.conversas, c => c.chave + c.pasta);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Criar vídeo</h1><p>Escolha a capa, uma ou várias conversas, a legenda de cada uma e a música. A prévia mostra a intro como vai ficar.</p></div></div>
+  <div class="passos">
+    <div>
+      ${passo(1, "Capa", "foto da intro (zoom in/out de 3 s)", `<div class="grade peq">${capas.map(c => cardCapa(c, C.capa === c.rel, `escolherCapa(${js(c.rel)})`)).join("")}</div>`)}
+      ${passo(2, "Conversas", C.conversas.length ? `${C.conversas.length} escolhida(s) · clique de novo para tirar` : "clique em uma ou várias · passe o mouse para ver", `
+        <div class="filtros">${chipsConversa()}</div>
+        <div class="grade peq">${convs.filter(filtroConv).map(c => cardConversa(c, C.conversas.includes(c.rel), `escolherConversa(${js(c.rel)})`)).join("")}</div>`)}
+      ${passo(3, C.conversas.length > 1 ? "Legendas" : "Legenda", C.conversas.length > 1 ? "uma para cada vídeo · clique na conversa para editar a dela" : "até 3 linhas, com emoji", `
+        ${C.conversas.length > 1 ? `<div class="filtros">${C.conversas.map(r => { const c = S.conversas.find(x => x.rel === r); return `<span class="chip ${r === C.conversa ? "on" : ""}" onclick="focarConversa(${js(r)})">${esc(c?.chave || nomeArq(r))}${(C.legs[r] || "").trim() ? "" : ` <span class="falta">sem legenda</span>`}</span>`; }).join("")}</div>` : ""}
+        <textarea class="inp" id="legC" placeholder="Testei a fidelidade ✨&#10;Do namorado da minha prima&#10;(olha no que deu) 👀">${esc(C.legenda)}</textarea>
+        <div class="faixa" style="margin-top:8px"><button class="btn peq" onclick="sugerir()">${ic("embaralhar")}Sugerir outra</button>
+        <span class="dica">Clique numa sugestão para usar. Sugestões da conversa escolhida aparecem primeiro.</span></div>
+        <div class="sugs" id="sugs">${sugestoes(C.conversa)}</div>`)}
+      ${passo(4, "Música", "", musicaForm(C, "C"))}
+    </div>
+    <div class="lado-fixo">
+      <div class="card"><div class="card-cab"><h3>Prévia da intro</h3></div>
+        <div class="previa"><div class="fone"><img id="previaImg" style="display:none"><div class="carreg" id="previaTxt">Escolha uma capa</div></div></div>
+        <div class="resumo">
+          <div class="r"><span>Capa</span><b>${esc(S.capas.find(c => c.rel === C.capa)?.nome || "—")}</b></div>
+          <div class="r"><span>${C.conversas.length > 1 ? "Conversas" : "Conversa"}</span><b>${esc(C.conversas.map(r => S.conversas.find(c => c.rel === r)?.chave || nomeArq(r)).join(", ") || "—")}</b></div>
+          <div class="r"><span>Música</span><b id="resMus">${esc(resumoMusica(C))}</b></div>
+          <div class="r"><span>Salva em</span><b>${esc(S.estado.perfil.prontos)}/${esc(S.capas.find(c => c.rel === C.capa)?.nome || "…")}</b></div>
+          <button class="btn pri" style="width:100%;margin-top:14px;height:42px" onclick="gerarUm()" ${C.capa && C.conversas.length ? "" : "disabled"}>${ic("play")}${C.conversas.length > 1 ? `Montar ${C.conversas.length} vídeos` : "Montar vídeo"}</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  $("#legC").oninput = e => { C.legenda = e.target.value; previa(); };
+  ligarHover();
+  previa();
+};
+const passo = (n, t, s, corpo) => `<div class="card passo"><div class="card-cab"><span class="num">${n}</span><h3>${t}</h3><small>${s}</small></div><div class="corpo">${corpo}</div></div>`;
+function cardCapa(c, sel, clique) {
+  return `<div class="item ${sel ? "sel" : ""}" onclick="${clique}"><div class="tela"><img loading="lazy" src="${thumb(c.rel, 0, 260)}"></div>
+    <div class="canto"><span class="check">${ic("check")}</span></div><div class="rod"><b>${esc(c.nome)}</b><small>${esc(c.pasta)}</small></div></div>`;
+}
+let filtroC = "ativas";
+const filtroConv = c => filtroC === "todas" || (filtroC === "ativas" ? c.ativa : c.pasta.startsWith(filtroC));
+function chipsConversa() {
+  const n = f => S.conversas.filter(c => f === "todas" || (f === "ativas" ? c.ativa : c.pasta.startsWith(f))).length;
+  return [["ativas", "Ativas"], ["todas", "Todas"], ["1 - ", "Flavinha"], ["2 - ", "Outros perfis"]]
+    .map(([k, t]) => `<span class="chip ${filtroC === k ? "on" : ""}" onclick="filtroC='${k}';redesenhar()">${t}<span class="n">${n(k)}</span></span>`).join("");
+}
+function cardConversa(c, sel, clique) {
+  return `<div class="item ${sel ? "sel" : ""} ${c.ativa ? "" : "apagado"}" onclick="${clique}" data-video="${esc(c.rel)}">
+    <div class="tela"><img loading="lazy" src="${thumb(c.rel, 3, 260)}"></div>
+    <div class="canto"><span class="check">${ic("check")}</span></div>
+    <span class="dur">${durTxt(c.dur)}</span>
+    <div class="rod"><b>${esc(c.chave)}</b><small>${c.legendas} legenda(s) · ${esc(c.pasta.replace(/^\d - /, ""))}</small></div></div>`;
+}
+function ligarHover() {
+  document.querySelectorAll("[data-video]").forEach(el => {
+    let v;
+    el.onmouseenter = () => { v = document.createElement("video"); v.muted = true; v.autoplay = true; v.loop = true; v.src = media(el.dataset.video); el.querySelector(".tela").appendChild(v); };
+    el.onmouseleave = () => { v?.remove(); v = null; };
+  });
+}
+function sugestoes(conv) {
+  const k = S.conversas.find(c => c.rel === conv)?.chave;
+  const lista = [...(S.legendas[k] || []), ...(S.legendas._geral || [])];
+  return lista.map(l => `<button class="sug" onclick="usarLeg(this)" data-l="${esc(l)}">${esc(l.split("|").join(" / "))}</button>`).join("") || `<div class="dica">Sem sugestões ainda. Cadastre na tela Legendas.</div>`;
+}
+function usarLeg(b) { C.legenda = linhasLeg(b.dataset.l); $("#legC").value = C.legenda; previa(); }
+function sugerir() {
+  const k = S.conversas.find(c => c.rel === C.conversa)?.chave;
+  const lista = [...(S.legendas[k] || []), ...(S.legendas._geral || [])];
+  if (!lista.length) return aviso("Sem legendas cadastradas.");
+  const atual = C.legenda.split("\n").join("|");
+  const op = lista.filter(l => l !== atual);
+  C.legenda = linhasLeg(op[Math.floor(Math.random() * op.length)] || lista[0]);
+  $("#legC").value = C.legenda; previa();
+}
+function escolherCapa(r) { C.capa = r; redesenhar(); }
+function addConversa(r) {
+  if (!C.conversas.includes(r)) C.conversas.push(r);
+  C.conversa = r;
+  const k = S.conversas.find(c => c.rel === r)?.chave;
+  if (C.legs[r] === undefined) {
+    // primeira legenda da conversa; se a tela tinha uma legenda digitada antes de escolher, aproveita
+    if (C.legs._ && C.conversas.length === 1) { C.legs[r] = C.legs._; delete C.legs._; }
+    else C.legs[r] = S.legendas[k]?.length ? linhasLeg(S.legendas[k][0]) : "";
+  }
+}
+function escolherConversa(r) {
+  if (C.conversas.includes(r)) {
+    C.conversas = C.conversas.filter(x => x !== r);
+    if (C.conversa === r) C.conversa = C.conversas[C.conversas.length - 1] || null;
+  } else addConversa(r);
+  redesenhar();
+}
+function focarConversa(r) { C.conversa = r; redesenhar(); }
+let tPrev, urlPrev;
+function previa() {
+  clearTimeout(tPrev);
+  if (!C.capa) return;
+  tPrev = setTimeout(async () => {
+    $("#previaTxt").textContent = "Gerando prévia…";
+    const r = await fetch("/api/previa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capa: C.capa, legenda: C.legenda }) });
+    if (!r.ok) return;
+    if (urlPrev) URL.revokeObjectURL(urlPrev);
+    urlPrev = URL.createObjectURL(await r.blob());
+    const img = $("#previaImg"); if (!img) return;
+    img.src = urlPrev; img.style.display = "block"; $("#previaTxt").textContent = "";
+  }, 350);
+}
+
+// formulário de música (usado em criar, lote e refazer)
+function musicaForm(o, nome) {
+  const modos = [["aleatoria", "Aleatória"], ["original", "Original da conversa"], ["arquivo", "Da pasta"], ["nome", "Pelo nome"]];
+  const estilos = ["funk", "sertanejo", "outro"];
+  return `<div class="seg">${modos.map(([k, t]) => `<button class="${o.musica_modo === k ? "on" : ""}" onclick="${nome}.musica_modo='${k}';${nome}.musica='';redesenhar()">${t}</button>`).join("")}</div>
+  <div style="margin-top:12px">
+  ${o.musica_modo === "aleatoria" ? `<div class="faixa">${estilos.map(e => `<span class="chip ${o.estilos.includes(e) ? "on" : ""}" onclick="alternaEstilo(${nome},'${e}')">${e}</span>`).join("")}
+     <span class="dica">Sorteia entre as músicas ativas desses estilos (${S.musicas.filter(m => m.ativa && o.estilos.includes(m.estilo)).length}).</span></div>` : ""}
+  ${o.musica_modo === "original" ? `<div class="dica">Usa a mesma música do vídeo original, no mesmo ponto da conversa.</div>` : ""}
+  ${o.musica_modo === "arquivo" ? `<select class="inp" onchange="${nome}.musica=this.value;atualizaRes()"><option value="">Escolha…</option>${S.musicas.map(m => `<option value="${esc(m.rel)}" ${o.musica === m.rel ? "selected" : ""}>${esc(m.nome)} · ${m.estilo}</option>`).join("")}</select>` : ""}
+  ${o.musica_modo === "nome" ? `<input class="inp" placeholder="Ex.: MC Ryan SP Tubarão Te Amo" value="${esc(o.musica)}" oninput="${nome}.musica=this.value;atualizaRes()"><div class="dica">Baixa do YouTube na hora de montar e guarda na pasta Músicas.</div>` : ""}
+  </div>`;
+}
+function alternaEstilo(o, e) { o.estilos = o.estilos.includes(e) ? o.estilos.filter(x => x !== e) : [...o.estilos, e]; redesenhar(); }
+function resumoMusica(o) {
+  if (o.musica_modo === "aleatoria") return "Aleatória · " + (o.estilos.join(", ") || "todas");
+  if (o.musica_modo === "original") return "Original da conversa";
+  if (o.musica_modo === "arquivo") return S.musicas.find(m => m.rel === o.musica)?.nome || "—";
+  return o.musica || "—";
+}
+function atualizaRes() { const r = $("#resMus"); if (r) r.textContent = resumoMusica(S.rota === "lote" ? L : C); }
+function corpoMusica(o) { return { musica_modo: o.musica_modo, musica: o.musica, estilos: o.estilos }; }
+async function gerarUm() {
+  const n = C.conversas.length;
+  const sem = C.conversas.filter(r => !(C.legs[r] || "").trim()).map(r => S.conversas.find(c => c.rel === r)?.chave || nomeArq(r));
+  if (sem.length && !await dialogo({ titulo: n > 1 ? `${sem.length} vídeo(s) sem legenda` : "Montar sem legenda?",
+    texto: n > 1 ? `As conversas ${sem.join(", ")} estão sem legenda e a intro delas vai sair só com a foto.` : "A intro vai sair só com a foto, sem texto.", ok: "Montar assim" })) return;
+  // um pedido por conversa, cada um com a legenda dela
+  let ok = 0;
+  for (const conv of C.conversas) {
+    if (await tentar(() => api("/api/gerar", { capas: [C.capa], conversas: [conv], legenda_modo: "fixa", legenda: C.legs[conv] || "", ...corpoMusica(C) }))) ok++;
+  }
+  if (!ok) return;
+  aviso(ok > 1 ? `${ok} vídeos na fila. Acompanhe em Fila.` : "Vídeo na fila. Acompanhe em Fila.", "ok");
+  C.conversas = []; C.conversa = null; C.legs = {}; redesenhar(); atualizar();
+}
+
+// ----- lote -----
+TELAS.lote = async (so) => {
+  if (!so) await carregar("capas", "conversas", "musicas", "legendas");
+  if (!L.estilos) L.estilos = [...S.estado.config.estilos];
+  const capas = S.capas.filter(c => c.ativa);
+  const convs = filtra(S.conversas, c => c.chave).filter(filtroConv);
+  const total = L.capas.size * L.conversas.size;
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Criar em lote</h1><p>Cada capa escolhida é montada com cada conversa escolhida. Cada capa ganha sua própria pasta.</p></div></div>
+  <div class="passos">
+    <div>
+      ${passo(1, "Capas", `${L.capas.size} escolhida(s)`, `<div class="faixa" style="margin-bottom:10px"><button class="btn peq" onclick="${capas.map(c => `L.capas.add(${js(c.rel)})`).join(";")};redesenhar()">Marcar todas</button><button class="btn peq fant" onclick="L.capas.clear();redesenhar()">Limpar</button></div>
+        <div class="grade peq">${capas.map(c => cardCapa(c, L.capas.has(c.rel), `alterna(L.capas,${js(c.rel)})`)).join("")}</div>`)}
+      ${passo(2, "Conversas", `${L.conversas.size} escolhida(s)`, `
+        <div class="filtros">${chipsConversa()}<span style="flex:1"></span><button class="btn peq" onclick="${convs.map(c => `L.conversas.add(${js(c.rel)})`).join(";")};redesenhar()">Marcar as visíveis</button><button class="btn peq fant" onclick="L.conversas.clear();redesenhar()">Limpar</button></div>
+        <div class="grade peq">${convs.map(c => cardConversa(c, L.conversas.has(c.rel), `alterna(L.conversas,${js(c.rel)})`)).join("")}</div>`)}
+      ${passo(3, "Legendas", "", `<div class="seg"><button class="${L.legenda_modo === "auto" ? "on" : ""}" onclick="L.legenda_modo='auto';redesenhar()">Automáticas</button><button class="${L.legenda_modo === "fixa" ? "on" : ""}" onclick="L.legenda_modo='fixa';redesenhar()">A mesma para todos</button></div>
+        ${L.legenda_modo === "auto" ? `<div class="dica">Cada conversa usa as legendas cadastradas para ela (uma diferente por capa). Sem legenda cadastrada, usa as gerais.</div>` :
+          `<textarea class="inp" style="margin-top:12px" oninput="L.legenda=this.value">${esc(L.legenda)}</textarea>`}`)}
+      ${passo(4, "Música", "", musicaForm(L, "L"))}
+    </div>
+    <div class="lado-fixo"><div class="card"><div class="card-cab"><h3>Resumo</h3></div>
+      <div class="resumo">
+        <div class="r"><span>Capas</span><b>${L.capas.size}</b></div>
+        <div class="r"><span>Conversas</span><b>${L.conversas.size}</b></div>
+        <div class="r"><span>Legendas</span><b>${L.legenda_modo === "auto" ? "Automáticas" : "Uma só"}</b></div>
+        <div class="r"><span>Música</span><b id="resMus">${esc(resumoMusica(L))}</b></div>
+        <div class="r"><span>Ao mesmo tempo</span><b>${S.estado.config.paralelo}</b></div>
+        <button class="btn pri" style="width:100%;margin-top:14px;height:42px" onclick="gerarLote()" ${total ? "" : "disabled"}>${ic("camadas")}Montar ${total} vídeo(s)</button>
+        <div class="dica">Cada vídeo leva uns 20 a 40 segundos.</div>
+      </div></div></div>
+  </div>`;
+  ligarHover();
+};
+function alterna(set, r) { set.has(r) ? set.delete(r) : set.add(r); redesenhar(); }
+async function gerarLote() {
+  const ordem = r => S.conversas.findIndex(c => c.rel === r);
+  const r = await tentar(() => api("/api/gerar", { capas: [...L.capas], conversas: [...L.conversas].sort((a, b) => ordem(a) - ordem(b)), legenda_modo: L.legenda_modo, legenda: L.legenda, ...corpoMusica(L) }));
+  if (r) { aviso(`${r.n} vídeo(s) na fila.`, "ok"); atualizar(); ir("fila"); }
+}
+
+// ----- fila -----
+TELAS.fila = async () => {
+  const f = [...S.estado.fila].reverse();
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Fila</h1><p>O que está sendo montado agora e o que já terminou.</p></div>
+    <div class="acoes"><button class="btn" onclick="tentar(()=>api('/api/fila/limpar',{})).then(atualizar)">${ic("check")}Limpar concluídos</button></div></div>
+  <div class="card">${f.length ? `<table><tr><th>Trabalho</th><th>Situação</th><th>Etapa</th><th>Progresso</th><th></th></tr>
+    ${f.map(t => `<tr><td><b>${esc(t.titulo)}</b>${t.legenda ? `<div class="dica" style="margin:2px 0 0">${esc(t.legenda.split("|").join(" / "))}</div>` : ""}${t.erro ? `<div class="dica" style="color:#fca5a5">${esc(t.erro)}</div>` : ""}</td>
+      <td><span class="st ${t.status}">${{ fila: "Na fila", rodando: "Montando", ok: "Pronto", erro: "Erro", cancelado: "Cancelado" }[t.status]}</span></td>
+      <td class="dica">${esc(t.etapa)}</td><td><div class="barra"><i style="width:${t.progresso}%"></i></div></td>
+      <td style="text-align:right">${t.status === "ok" && t.saida_rel ? `<button class="btn peq" onclick="abrirVideo(${js(t.saida_rel)})">${ic("play")}Ver</button>` : ""}
+        ${["fila", "rodando"].includes(t.status) ? `<button class="btn peq perigo" onclick="tentar(()=>api('/api/fila/cancelar',{id:${t.id}})).then(atualizar)">${ic("x")}Cancelar</button>` : ""}</td></tr>`).join("")}</table>`
+    : `<div class="vazio">${ic("fila")}Nada na fila. Crie um vídeo ou um lote.</div>`}</div>`;
+};
+
+// ----- vídeos prontos -----
+let filtroP = "", marcaP = "", legLote = "nova", ordemP = false;
+const SEL = new Set();
+TELAS.prontos = async (so) => {
+  if (!so) await carregar("videos", "musicas", "capas", "conversas");
+  const pastas = [...new Set(S.videos.map(v => v.pasta))].sort();
+  const job = trabalhosVideo(), recente = v => v.refeito && Date.now() / 1000 - v.refeito < 86400;
+  const nRefazendo = S.videos.filter(v => job[v.rel]).length, nRefeitos = S.videos.filter(recente).length;
+  if (marcaP === "refazendo" && !nRefazendo) marcaP = nRefeitos ? "refeito" : "";
+  const passa = v => !marcaP || (marcaP === "sem" ? !v.marca : marcaP === "refazendo" ? job[v.rel] : marcaP === "refeito" ? recente(v) : v.marca === marcaP);
+  let vs = S.videos.filter(v => (!filtroP || v.pasta === (filtroP === "__soltos" ? "" : filtroP)) && passa(v));
+  if (marcaP === "refeito") vs = [...vs].sort((a, b) => b.refeito - a.refeito);
+  vs = filtra(vs, v => v.nome + v.pasta + v.legenda + v.musica);
+  const temOrdem = S.videos.some(v => v.ordem);
+  if (!temOrdem) ordemP = false;
+  if (ordemP) vs = [...vs].sort((a, b) => (a.ordem || 1e9) - (b.ordem || 1e9));
+  S.listaAtual = vs.map(v => v.rel);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Vídeos prontos</h1><p>Clique para assistir, aprovar, trocar legenda ou música e refazer.${ordemP ? " Mostrando na ordem de postar: poste do #1 em diante." : ""}</p></div>
+    <div class="acoes"><button class="btn pri" onclick="embaralhar()" title="Monta a melhor ordem para postar">${ic("embaralhar")}Embaralhar para postar</button>
+      <button class="btn" onclick="tentar(()=>api('/api/abrir',{rel:S.estado.perfil.prontos}))">${ic("abrir")}Abrir pasta</button></div></div>
+  <div class="filtros">
+    <span class="chip ${!filtroP ? "on" : ""}" onclick="filtroP='';redesenhar()">Todas<span class="n">${S.videos.length}</span></span>
+    ${pastas.map(p => `<span class="chip ${filtroP === (p || "__soltos") ? "on" : ""}" onclick="filtroP=${js(p || "__soltos")};redesenhar()">${esc(p || "Soltos")}<span class="n">${S.videos.filter(v => v.pasta === p).length}</span></span>`).join("")}
+  </div>
+  <div class="filtros">
+    <span class="rot">Mostrar</span>
+    ${temOrdem ? `<span class="chip ${ordemP ? "on" : ""}" onclick="ordemP=!ordemP;redesenhar()">${ic("embaralhar")}Ordem de postar</span>` : ""}
+    ${nRefazendo ? `<span class="chip ${marcaP === "refazendo" ? "on" : ""}" onclick="marcaP='refazendo';redesenhar()">${ic("refazer")}Refazendo<span class="n">${nRefazendo}</span></span>` : ""}
+    ${nRefeitos ? `<span class="chip ${marcaP === "refeito" ? "on" : ""}" onclick="marcaP='refeito';redesenhar()">${ic("check")}Refeitos (24 h)<span class="n">${nRefeitos}</span></span>` : ""}
+    ${[["", "Qualquer"], ["bom", "Aprovados"], ["ruim", "Reprovados"], ["sem", "Sem marca"]].map(([k, t]) => `<span class="chip ${marcaP === k ? "on" : ""}" onclick="marcaP='${k}';redesenhar()">${t}</span>`).join("")}
+  </div>
+  ${faixaTrabalho(job)}
+  <div class="barra-sel ${SEL.size ? "on" : ""}">
+    <span class="sel-n">${SEL.size ? `<b>${SEL.size}</b> selecionado(s)` : "Clique no círculo dos vídeos para selecionar"}</span>
+    <button class="btn peq" onclick="selTodos()">${ic("check")}Selecionar ${vs.length} desta tela</button>
+    ${SEL.size ? `<button class="btn peq fant" onclick="SEL.clear();redesenhar()">${ic("x")}Limpar</button>` : ""}
+    <span style="flex:1"></span>
+    ${SEL.size ? `<button class="btn perigo" onclick="apagarSel()">${ic("lixo")}Apagar ${SEL.size}</button>
+    <button class="btn" onclick="postar([...SEL],true)">${ic("ok")}Já postei ${SEL.size}</button>
+    <button class="btn pri" onclick="separar([...SEL],true).then(()=>ir('separar'))">${ic("baixar")}Mudar ${SEL.size} para Para postar</button>` : ""}
+  </div>
+  <div class="grade">${vs.map(v => `
+    <div class="item ${SEL.has(v.rel) ? "sel" : ""} ${job[v.rel] ? "trabalhando" : ""}" onclick="abrirVideo(${js(v.rel)})"><div class="tela"><img loading="lazy" src="${thumb(v.rel, 1.2, 320, v.criado)}">
+      ${job[v.rel] ? `<div class="faixa-job"><span>${job[v.rel].status === "fila" ? "Na fila para refazer" : `${esc(job[v.rel].etapa)} · ${job[v.rel].progresso}%`}</span><i style="width:${job[v.rel].progresso}%"></i></div>` : ""}</div>
+      <span class="marcador" title="Selecionar" onclick="event.stopPropagation();selUm(${js(v.rel)})">${ic("check")}</span>
+      <span class="apagar-card" title="Apagar este vídeo" onclick="event.stopPropagation();removerVideo(${js(v.rel)})">${ic("lixo")}</span>
+      ${ordemP && v.ordem ? `<span class="num-ordem">#${v.ordem}</span>` : ""}
+      <div class="canto">${v.separado ? `<span class="etiq bom">Para postar</span>` : ""}${recente(v) && !job[v.rel] ? `<span class="etiq azul">Refeito ${horaTxt(v.refeito)}</span>` : ""}${v.marca ? `<span class="etiq ${v.marca}">${v.marca === "bom" ? "Aprovado" : "Reprovado"}</span>` : ""}</div>
+      <span class="dur">${durTxt(v.dur)}</span>
+      <div class="rod"><b>${esc(v.nome)}</b><small>${esc(v.pasta || "soltos")} · ${esc(nomeArq(v.musica || "") || "—")}</small></div></div>`).join("") || `<div class="vazio">${ic("filme")}Nenhum vídeo com esse filtro.</div>`}</div>`;
+};
+
+async function embaralhar() {
+  const tinha = S.videos.some(v => v.ordem);
+  if (tinha && !await dialogo({ titulo: "Embaralhar de novo?", texto: "A ordem de postar atual será trocada por uma nova.", ok: "Embaralhar" })) return;
+  const r = await tentar(() => api("/api/videos/embaralhar", {}));
+  if (!r) return;
+  aviso(`Ordem de postar pronta: ${r.n} vídeo(s). Reprovados ficaram de fora.`, "ok");
+  ordemP = true; filtroP = ""; marcaP = ""; await carregar("videos"); redesenhar();
+}
+async function apagarSel() {
+  const n = SEL.size;
+  if (!await dialogo({ titulo: `Apagar ${n} vídeo(s)?`, texto: "Eles saem dos prontos e vão para _arquivo/descartados/prontos (dá para recuperar).", ok: `Apagar ${n}`, perigo: true })) return;
+  const r = await tentar(() => api("/api/videos/remover_lote", { rels: [...SEL] }));
+  if (!r) return;
+  aviso(`${r.n} vídeo(s) apagado(s).`, "ok");
+  SEL.clear(); await carregar("videos"); redesenhar(); atualizar();
+}
+function selUm(r) { SEL.has(r) ? SEL.delete(r) : SEL.add(r); redesenhar(); }
+function selTodos() { (S.listaAtual || []).forEach(r => SEL.add(r)); redesenhar(); }
+async function refazerSel() {
+  const n = SEL.size;
+  if (!await dialogo({ titulo: `Refazer ${n} vídeo(s) no formato novo?`, ok: `Refazer ${n}`,
+    texto: `Com o gancho final${legLote === "nova" ? " e uma legenda nova do banco" : ", mantendo a legenda atual"}. Capa, conversa e música continuam as mesmas. O vídeo novo substitui o atual no mesmo lugar e a marca de aprovado/reprovado é zerada. Eles vão para a aba Para postar.` })) return;
+  const r = await tentar(() => api("/api/videos/refazer_lote", { rels: [...SEL], legenda: legLote }));
+  if (!r) return;
+  aviso(`${r.n} vídeo(s) na fila para refazer. Eles ficam marcados aqui e eu aviso quando terminar.` + (r.pulados.length ? ` Pulados: ${r.pulados.join(", ")}` : ""), "ok", 6000);
+  SEL.clear(); marcaP = ""; await atualizar(); ir("separar");
+}
+async function abrirVideo(r) {
+  if (!S.videos.length || !S.videos.find(v => v.rel === r)) await carregar("videos");
+  if (!S.musicas.length) await carregar("musicas");
+  const v = S.videos.find(x => x.rel === r);
+  if (!v) return aviso("Vídeo não encontrado.", "erro");
+  const R = { musica_modo: v.musica === "original" ? "original" : "arquivo", musica: v.musica === "original" ? "" : v.musica, estilos: [...S.estado.config.estilos] };
+  window.R = R;
+  const lista = S.listaAtual || [];
+  const i = lista.indexOf(r);
+  modal(`<div class="modal">
+    <video src="${media(v.rel)}?v=${Math.round(v.criado)}" controls autoplay></video>
+    <div class="info">
+      <div class="faixa"><h2 style="flex:1">${esc(v.nome)}</h2>
+        ${i > 0 ? `<button class="btn peq fant" onclick="abrirVideo(${js(lista[i - 1])})">${ic("esq")}</button>` : ""}
+        ${i >= 0 && i < lista.length - 1 ? `<button class="btn peq fant" onclick="abrirVideo(${js(lista[i + 1])})">${ic("seta")}</button>` : ""}
+        <button class="btn peq fant" onclick="fecharModal()">${ic("x")}</button></div>
+      <div class="dica" style="margin:0">${esc(v.pasta || "soltos")} · ${durTxt(v.dur)} · ${v.mb} MB</div>
+      <div class="dupla">
+        <button class="btn bom ${v.marca === "bom" ? "on" : ""}" onclick="marcar(${js(v.rel)},'bom')">${ic("estrela")}Aprovar</button>
+        <button class="btn ruim ${v.marca === "ruim" ? "on" : ""}" onclick="marcar(${js(v.rel)},'ruim')">${ic("x")}Reprovar</button>
+      </div>
+      <label class="campo"><span>Nota</span><input class="inp" value="${esc(v.nota)}" placeholder="Ex.: trocar música" onchange="api('/api/videos/marcar',{rel:${js(v.rel)},nota:this.value});S.videos.find(x=>x.rel===${js(v.rel)}).nota=this.value"></label>
+      ${v.capa ? `
+      <div class="card" style="padding:12px">
+        <div class="dica" style="margin:0 0 8px">Montado com: <b>${esc(S.capas.find(c => c.rel === v.capa)?.nome || nomeArq(v.capa))}</b> + conversa <b>${esc(S.conversas.find(c => c.rel === v.conversa)?.chave || nomeArq(v.conversa))}</b></div>
+        <label class="campo"><span>Legenda</span><textarea class="inp" id="refLeg">${esc(linhasLeg(v.legenda))}</textarea></label>
+        <label class="campo"><span>Música</span><div id="refMus">${musicaRef(R)}</div></label>
+        <button class="btn pri" style="width:100%" onclick="refazer(${js(v.rel)})">${ic("refazer")}Refazer com essas mudanças</button>
+      </div>` : `<div class="dica">Esse vídeo foi feito fora do app, então não dá para refazer daqui.</div>`}
+      <label class="campo"><span>Legenda do post</span><textarea class="inp" id="postTxt" style="min-height:110px">${esc(textoPost(v))}</textarea></label>
+      <button class="btn" onclick="navigator.clipboard.writeText($('#postTxt').value);aviso('Legenda copiada.','ok')">${ic("check")}Copiar legenda do post</button>
+      <div class="dupla">
+        <button class="btn" onclick="tentar(()=>api('/api/abrir',{rel:${js(v.rel)}}))">${ic("abrir")}Mostrar na pasta</button>
+        <button class="btn perigo" onclick="removerVideo(${js(v.rel)})">${ic("lixo")}Remover</button>
+      </div>
+      ${v.postado ? `<button class="btn" onclick="postar([${js(v.rel)}],false)">${ic("refazer")}Voltar para os prontos</button>`
+        : `<div class="dupla"><button class="btn" onclick="separar([${js(v.rel)}],${!v.separado})">${ic("baixar")}${v.separado ? "Tirar de Para postar" : "Separar para postar"}</button>
+           <button class="btn pri" onclick="postar([${js(v.rel)}],true)">${ic("ok")}Já postei este</button></div>`}
+    </div></div>`);
+}
+function textoPost(v) {
+  const c = S.estado.config, g = (v.legenda || "").split("|").join(" ");
+  const corpo = (c.post_texto || "").replace(/\{gancho\}/g, g);
+  return [corpo, c.post_hashtags || ""].filter(x => x.trim()).join("\n\n");
+}
+function musicaRef(R) {
+  return `<select class="inp" onchange="R.musica=this.value==='original'?'':this.value;R.musica_modo=this.value==='original'?'original':'arquivo'">
+    <option value="original" ${R.musica_modo === "original" ? "selected" : ""}>Original da conversa</option>
+    ${["funk", "sertanejo", "outro"].map(e => `<optgroup label="${e}">${S.musicas.filter(m => m.estilo === e).map(m => `<option value="${esc(m.rel)}" ${R.musica === m.rel ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</optgroup>`).join("")}
+  </select>`;
+}
+async function marcar(r, m) {
+  const v = S.videos.find(x => x.rel === r);
+  v.marca = v.marca === m ? "" : m;
+  await api("/api/videos/marcar", { rel: r, marca: v.marca });
+  document.querySelector(".btn.bom")?.classList.toggle("on", v.marca === "bom");
+  document.querySelector(".btn.ruim")?.classList.toggle("on", v.marca === "ruim");
+  atualizar();
+}
+async function refazer(r) {
+  const R = window.R;
+  const ok = await tentar(() => api("/api/videos/refazer", { rel: r, legenda: $("#refLeg").value, musica: R.musica_modo === "original" ? "original" : R.musica }), "Refazendo. O vídeo novo substitui este quando ficar pronto.");
+  if (ok) { fecharModal(); atualizar(); }
+}
+async function removerVideo(r) {
+  if (!await dialogo({ titulo: "Apagar este vídeo?", texto: `${nomeArq(r)} sai dos prontos e vai para _arquivo/descartados/prontos (dá para recuperar).`, ok: "Apagar", perigo: true })) return;
+  if (!await tentar(() => api("/api/videos/remover", { rel: r }), "Vídeo removido.")) return;
+  fecharModal(); SEL.delete(r); S.videos = S.videos.filter(v => v.rel !== r); atualizar(); if (S.rota === "prontos") redesenhar();
+}
+
+// trabalhos de video em andamento, por video de saida
+function trabalhosVideo() {
+  const m = {};
+  for (const t of S.estado?.fila || []) if (t.saida_rel && ["fila", "rodando"].includes(t.status)) m[t.saida_rel] = t;
+  return m;
+}
+const horaTxt = t => new Date(t * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function faixaTrabalho(job) {
+  const ts = Object.values(job); if (!ts.length) return "";
+  const rod = ts.filter(t => t.status === "rodando").length;
+  const pc = Math.round(ts.reduce((s, t) => s + t.progresso, 0) / ts.length);
+  return `<div class="faixa-trab">${ic("refazer", "gira")}<b>Refazendo ${ts.length} vídeo(s)</b><span>${rod} montando agora · ${ts.length - rod} esperando</span>
+    <div class="barra"><i style="width:${pc}%"></i></div><a onclick="ir('fila')">Ver fila</a></div>`;
+}
+
+// ----- para postar (separados) -----
+async function separar(rels, sim) {
+  const r = await tentar(() => api("/api/separados/marcar", { rels, separado: sim }));
+  if (!r) return;
+  aviso(sim ? `${r.n} vídeo(s) separado(s) em Para postar.` : `${r.n} vídeo(s) tirado(s) de Para postar.`, "ok");
+  rels.forEach(x => SEL.delete(x)); fecharModal();
+  await TELAS[S.rota](); atualizar();
+}
+TELAS.separar = async (so) => {
+  if (!so) await carregar("videos", "capas", "conversas", "musicas");
+  const job = trabalhosVideo();
+  let vs = S.videos.filter(v => v.separado).sort((a, b) => (a.ordem || 1e9) - (b.ordem || 1e9) || a.separado - b.separado);
+  vs = filtra(vs, v => v.nome + v.pasta + v.legenda);
+  S.listaAtual = vs.map(v => v.rel);
+  const conta = S.estado.perfil.nome, pasta = `Para postar/${conta}`;
+  const esperando = vs.filter(v => job[v.rel]).length;
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Para postar · ${esc(conta)}</h1><p>Só os vídeos que você escolheu. Quando estiverem prontos, clique em <b>Atualizar pasta</b>: a pasta <b>${esc(pasta)}</b> fica só com eles, numerados na ordem, com a legenda do post.</p></div>
+    <div class="acoes">
+      <button class="btn pri" ${!vs.length || esperando ? "disabled" : ""} onclick="atualizarPasta()" title="${esperando ? "Espere terminar de refazer" : ""}">${ic("refazer")}Atualizar pasta</button>
+      <button class="btn" onclick="abrirPastaPostar()">${ic("abrir")}Abrir pasta</button>
+      ${vs.length ? `<button class="btn" onclick="jaPosteiTodos()">${ic("ok")}Já postei todos</button>` : ""}</div></div>
+  ${faixaTrabalho(Object.fromEntries(Object.entries(job).filter(([r]) => vs.some(v => v.rel === r))))}
+  <div class="grade">${vs.map((v, i) => `
+    <div class="item ${job[v.rel] ? "trabalhando" : ""}" onclick="abrirVideo(${js(v.rel)})"><div class="tela"><img loading="lazy" src="${thumb(v.rel, 1.2, 320, v.criado)}">
+      ${job[v.rel] ? `<div class="faixa-job"><span>${job[v.rel].status === "fila" ? "Na fila para refazer" : `${esc(job[v.rel].etapa)} · ${job[v.rel].progresso}%`}</span><i style="width:${job[v.rel].progresso}%"></i></div>` : ""}</div>
+      <span class="num-ordem">#${i + 1}</span>
+      <span class="apagar-card alto" title="Tirar de Para postar" onclick="event.stopPropagation();separar([${js(v.rel)}],false)">${ic("x")}</span>
+      <div class="canto">${job[v.rel] ? "" : `<span class="etiq bom">Pronto</span>`}</div>
+      <span class="dur">${durTxt(v.dur)}</span>
+      <div class="rod"><b>${esc(v.nome)}</b><small>${esc(v.pasta || "soltos")} · ${esc(nomeArq(v.musica || "") || "—")}</small></div></div>`).join("") ||
+      `<div class="vazio">${ic("baixar")}Nenhum vídeo separado. Em Vídeos prontos, selecione e clique em "Refazer no formato novo" ou "Separar para postar".</div>`}</div>`;
+};
+async function atualizarPasta() {
+  const r = await tentar(() => api("/api/separados/pasta", {}));
+  if (!r) return;
+  aviso(`Pasta atualizada: ${r.n} vídeo(s) em ${r.pasta}.` + (r.antigos ? ` Os ${r.antigos} arquivo(s) que estavam lá foram para _arquivo/para postar antigos.` : ""), "ok", 8000);
+  await atualizar();
+  tentar(() => api("/api/abrir", { rel: r.pasta }));
+}
+async function abrirPastaPostar() {
+  if (!S.estado.pasta_postar) return aviso("A pasta ainda não existe. Clique em Atualizar pasta primeiro.", "erro");
+  tentar(() => api("/api/abrir", { rel: S.estado.pasta_postar }));
+}
+async function jaPosteiTodos() {
+  const vs = S.videos.filter(v => v.separado);
+  if (!await dialogo({ titulo: `Já postou os ${vs.length}?`, texto: "Eles saem de Para postar e dos prontos e vão para a aba Postados.", ok: "Já postei" })) return;
+  postar(vs.map(v => v.rel), true);
+}
+
+// ----- postados -----
+async function postar(rels, sim) {
+  const r = await tentar(() => api("/api/videos/postar", { rels, postado: sim }));
+  if (!r) return;
+  aviso(sim ? `${r.n} vídeo(s) foram para Postados.` : `${r.n} vídeo(s) voltaram para os prontos.`, "ok");
+  rels.forEach(x => SEL.delete(x)); fecharModal();
+  await TELAS[S.rota](); atualizar();
+}
+let contaP = "";
+TELAS.postados = async (so) => {
+  if (!so) S.videos = await api("/api/postados");
+  const contas = [...new Set(S.videos.map(v => v.conta))];
+  let vs = [...S.videos].filter(v => !contaP || v.conta === contaP).sort((a, b) => (b.postado || 0) - (a.postado || 0));
+  vs = filtra(vs, v => v.nome + v.pasta + v.legenda + v.musica);
+  S.listaAtual = vs.map(v => v.rel);
+  const dia = t => new Date(t * 1000).toLocaleDateString("pt-BR");
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Postados</h1><p>Vídeos que você já postou, de todas as contas. Eles ficam fora dos prontos (e do embaralhar) até você devolver.</p></div>
+    <div class="acoes">${vs.length ? `<button class="btn" onclick="devolverTodos()">${ic("refazer")}Devolver ${contaP ? "os desta conta" : "todos"} para os prontos</button>` : ""}</div></div>
+  <div class="filtros">
+    <span class="chip ${!contaP ? "on" : ""}" onclick="contaP='';redesenhar()">Todas<span class="n">${S.videos.length}</span></span>
+    ${contas.map(c => `<span class="chip ${contaP === c ? "on" : ""}" onclick="contaP=${js(c)};redesenhar()">${esc(c)}<span class="n">${S.videos.filter(v => v.conta === c).length}</span></span>`).join("")}
+  </div>
+  <div class="grade">${vs.map(v => `
+    <div class="item" onclick="abrirVideo(${js(v.rel)})"><div class="tela"><img loading="lazy" src="${thumb(v.rel, 1.2, 320)}"></div>
+      <div class="canto"><span class="etiq bom">Postado ${dia(v.postado)}</span></div>
+      <span class="dur">${durTxt(v.dur)}</span>
+      <div class="rod"><b>${esc(v.nome)}</b><small>${esc(v.conta)} · ${esc(v.pasta || "soltos")}</small></div></div>`).join("") || `<div class="vazio">${ic("ok")}Nenhum vídeo postado ainda. Abra um vídeo pronto e clique em "Já postei este".</div>`}</div>`;
+};
+async function devolverTodos() {
+  const vs = S.videos.filter(v => !contaP || v.conta === contaP);
+  if (!await dialogo({ titulo: "Devolver para os prontos?", texto: `Os ${vs.length} vídeo(s) postados${contaP ? " de " + contaP : ""} voltam para os prontos e entram de novo no embaralhar.`, ok: "Devolver" })) return;
+  postar(vs.map(v => v.rel), false);
+}
+
+// ----- agendados (Instagram, pelo Meta Business Suite) -----
+// Lê _sistema/agendamentos.json a cada abertura: outra sessão do Claude escreve nele enquanto agenda.
+const AG = { lista: [], conta: "", status: "" };
+const AG_ST = { agendado: ["azul", "relogio", "Agendado"], postado: ["bom", "ok", "Postado"], erro: ["ruim", "alerta", "Erro"] };
+function diaAg(d) {
+  if (!d) return "Sem data";
+  const hoje = new Date(), dt = new Date(d + "T12:00:00");
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
+  const ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1);
+  const pre = d === iso(hoje) ? "Hoje · " : d === iso(amanha) ? "Amanhã · " : d === iso(ontem) ? "Ontem · " : "";
+  if (isNaN(dt)) return esc(d);
+  return pre + dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+}
+const legCurta = l => (l || "").split("\n").map(x => x.trim()).filter(x => x && !x.startsWith("#")).join(" ") || (l || "").trim();
+// novidades: item novo ou que mudou de status desde a última vez que a aba foi aberta (fica no localStorage)
+const agChave = a => [a.conta, a.arquivo, a.data, a.hora].join("|");
+const agLer = k => { try { return JSON.parse(localStorage[k] || "null"); } catch { return null; } };
+function agNovos() {
+  const visto = agLer("agVisto"); if (!visto) return 0;
+  return (S.estado?.agendados || []).filter(a => visto[agChave(a)] !== a.status).length;
+}
+function agMarcarVisto() {
+  localStorage.agVisto = JSON.stringify(Object.fromEntries((S.estado?.agendados || []).map(a => [agChave(a), a.status])));
+}
+function agAvisar() {
+  const ag = S.estado?.agendados; if (!ag) return;
+  let ja = agLer("agAvisados");
+  if (!ja) { ja = ag.filter(a => a.status === "postado").map(agChave); localStorage.agAvisados = JSON.stringify(ja); }
+  if (!agLer("agVisto")) agMarcarVisto();
+  const novos = ag.filter(a => a.status === "postado" && !ja.includes(agChave(a)));
+  if (!novos.length) return;
+  const porConta = {};
+  novos.forEach(a => (porConta[a.conta] = porConta[a.conta] || []).push(a.hora));
+  Object.entries(porConta).forEach(([c, hs]) => aviso(`Instagram @${c}: ${hs.length === 1 ? `o reel das ${hs[0]} foi postado` : `${hs.length} reels postados (${hs.sort().join(", ")})`}. Marquei como postado no app.`, "ok", 9000));
+  localStorage.agAvisados = JSON.stringify([...ja, ...novos.map(agChave)].slice(-500));
+  if (S.rota === "agendados") TELAS.agendados();
+}
+TELAS.agendados = async (so) => {
+  if (!so) { AG.lista = await api("/api/agendados"); agMarcarVisto(); menu(); }
+  const contas = [...new Set(AG.lista.map(a => a.conta))].sort();
+  let vs = AG.lista.filter(a => (!AG.conta || a.conta === AG.conta) && (!AG.status || a.status === AG.status));
+  vs = filtra(vs, a => a.arquivo + a.legenda + a.conta + a.obs);
+  const nSt = s => AG.lista.filter(a => (!AG.conta || a.conta === AG.conta) && a.status === s).length;
+  const linha = a => {
+    const [cls, ico, txt] = AG_ST[a.status] || ["", "info", a.status];
+    return `<div class="linha" style="cursor:pointer" title="${esc(a.legenda)}" onclick="abrirAgendado(${a.i})">
+      <b class="ag-hora">${esc(a.hora || "--:--")}</b>
+      ${a.rel ? `<img class="mini" loading="lazy" src="${thumb(a.rel, 1.2, 120)}">` : `<div class="mini ag-sem">${ic("filme")}</div>`}
+      <div class="meio"><b>${esc(a.arquivo.replace(/\.mp4$/i, ""))}</b><small>${esc(legCurta(a.legenda))}${a.obs ? ` · <span class="ag-obs">${esc(a.obs)}</span>` : ""}</small></div>
+      <span class="etiq ${cls}">${ic(ico)}${txt}</span></div>`;
+  };
+  const blocos = contas.filter(c => vs.some(a => a.conta === c)).map(c => {
+    const daConta = vs.filter(a => a.conta === c);
+    const dias = [...new Set(daConta.map(a => a.data || ""))].sort();
+    return `<div class="ag-conta"><h2>${ic("calendario")}@${esc(c)}<span class="n">${daConta.length} post(s)</span></h2>
+      ${dias.map(d => {
+        const doDia = daConta.filter(a => (a.data || "") === d).sort((x, y) => String(x.hora).localeCompare(String(y.hora)));
+        return `<div class="card ag-dia"><div class="card-cab"><h3>${diaAg(d)}</h3><span class="lnk" style="cursor:default">${doDia.length} reel(s)</span></div>${doDia.map(linha).join("")}</div>`;
+      }).join("")}</div>`;
+  }).join("");
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Agendados</h1><p>Reels que o Claude agendou no Instagram pelo Meta Business Suite, por conta e por dia. Passou do horário, conta como postado.</p></div>
+    <div class="acoes"><button class="btn" onclick="TELAS.agendados()">${ic("refazer")}Atualizar</button></div></div>
+  <div id="autoCard">${autoCard()}</div>
+  <div class="filtros">
+    <span class="chip ${!AG.conta ? "on" : ""}" onclick="AG.conta='';redesenhar()">Todas<span class="n">${AG.lista.length}</span></span>
+    ${contas.map(c => `<span class="chip ${AG.conta === c ? "on" : ""}" onclick="AG.conta=${js(c)};redesenhar()">${esc(c)}<span class="n">${AG.lista.filter(a => a.conta === c).length}</span></span>`).join("")}
+    <span style="width:14px"></span>
+    ${["agendado", "postado", "erro"].map(s => `<span class="chip ${AG.status === s ? "on" : ""}" onclick="AG.status=AG.status===${js(s)}?'':${js(s)};redesenhar()">${AG_ST[s][2]}<span class="n">${nSt(s)}</span></span>`).join("")}
+  </div>
+  ${blocos || `<div class="vazio">${ic("calendario")}${AG.lista.length ? "Nada com esse filtro." : "Nenhum post agendado ainda. Quando o Claude agendar reels no Meta Business Suite, eles aparecem aqui."}</div>`}`;
+};
+// ----- automações (tarefas agendadas do Claude, em _sistema/automacoes.json) -----
+const AUTO_ST = { ok: ["bom", "OK"], erro: ["ruim", "Erro"], rodando: ["amar", "Rodando"], "nunca rodou": ["", "Nunca rodou"] };
+const AUTO_ATRASO = 26 * 3600 * 1000;
+function autoProxima(t) {
+  if (t.resultado === "rodando") return "rodando agora";
+  const [h, m] = String(t.horario || "").split(":").map(Number);
+  if (isNaN(h)) return "—";
+  const agora = new Date(), prox = new Date(); prox.setHours(h, m || 0, 0, 0);
+  const hm = `${String(h).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`;
+  return prox > agora ? `hoje ${hm}` : `amanhã ${hm}`;
+}
+const autoQuando = t => t.ultima_execucao ? new Date(t.ultima_execucao) : null;
+const autoAtrasada = t => { const d = autoQuando(t); return !!d && !isNaN(d) && Date.now() - d > AUTO_ATRASO && t.resultado !== "rodando"; };
+function autoProblemas() {
+  return (S.estado?.automacoes || []).filter(t => t.resultado === "erro" || autoAtrasada(t));
+}
+function autoCard() {
+  const ts = S.estado?.automacoes || [];
+  if (!ts.length) return "";
+  return `<div class="card auto-card"><div class="card-cab"><h3>${ic("relogio")}Automações</h3><span class="lnk" style="cursor:default">Rodam sozinhas com o app do Claude aberto e o PC ligado</span></div>
+    ${ts.map(t => {
+      const [cls, txt] = AUTO_ST[t.resultado] || ["", t.resultado || "—"];
+      const d = autoQuando(t);
+      const ult = d && !isNaN(d) ? `${ha(d / 1000)} · ${d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "nunca";
+      return `<div class="linha auto-linha">
+        <b class="ag-hora">${esc(t.horario || "")}</b>
+        <div class="meio"><b>${esc(t.titulo || t.id)} <small class="auto-dias">${esc(t.dias || "")}</small></b><small>${esc(t.o_que_faz || "")}</small></div>
+        <div class="auto-tempo"><span>Próxima: <b>${esc(autoProxima(t))}</b></span><span class="${autoAtrasada(t) ? "auto-atraso" : ""}">Última: ${esc(ult)}</span></div>
+        <span class="etiq ${cls}" style="cursor:${t.detalhe ? "pointer" : "default"}" title="${esc(t.detalhe || "Sem detalhe")}" onclick="${t.detalhe ? `dialogo({titulo:${js(t.titulo || t.id)},texto:${js(t.detalhe)},ok:'Fechar'})` : ""}">${txt}</span>
+      </div>`;
+    }).join("")}</div>`;
+}
+function autoAlerta() {
+  const el = $("#alertaAuto"); if (!el) return;
+  const ps = autoProblemas();
+  const h = ps.length ? `<div class="auto-alerta">${ic("alerta")}<div><b>${ps.length === 1 ? "Uma automação falhou" : `${ps.length} automações falharam`}</b>
+    ${ps.map(t => `<span>${esc(t.titulo || t.id)}: ${t.resultado === "erro" ? `deu erro${t.detalhe ? " (" + esc(t.detalhe) + ")" : ""}` : `não roda há mais de 26 h (última ${esc(ha(autoQuando(t) / 1000).toLowerCase())})`}</span>`).join("")}
+    <small>Para as automações rodarem, o app do Claude precisa ficar aberto e o PC ligado.</small></div>
+    <a onclick="ir('agendados')">Ver automações</a></div>` : "";
+  if (el.innerHTML !== h) el.innerHTML = h;
+}
+
+function abrirAgendado(i) {
+  const a = AG.lista.find(x => x.i === i); if (!a) return;
+  const [cls, ico, txt] = AG_ST[a.status] || ["", "info", a.status];
+  modal(`<div class="modal">
+    ${a.rel ? `<video src="${media(a.rel)}" controls autoplay></video>` : `<div class="vazio" style="align-self:center">${ic("filme")}O arquivo não está mais na pasta.</div>`}
+    <div class="info">
+      <div class="faixa"><h2 style="flex:1">${esc(a.arquivo.replace(/\.mp4$/i, ""))}</h2><button class="btn peq fant" onclick="fecharModal()">${ic("x")}</button></div>
+      <div class="dica" style="margin:0">@${esc(a.conta)} · ${diaAg(a.data)} às ${esc(a.hora)}</div>
+      <div><span class="etiq ${cls}">${ic(ico)}${txt}</span></div>
+      ${a.obs ? `<div class="dica" style="margin:0"><b>Obs.:</b> ${esc(a.obs)}</div>` : ""}
+      <label class="campo"><span>Legenda do post</span><textarea class="inp" id="agTxt" style="min-height:140px" readonly>${esc(a.legenda)}</textarea></label>
+      <button class="btn" onclick="navigator.clipboard.writeText($('#agTxt').value);aviso('Legenda copiada.','ok')">${ic("check")}Copiar legenda</button>
+      ${a.rel ? `<button class="btn" onclick="tentar(()=>api('/api/abrir',{rel:${js(a.rel)}}))">${ic("abrir")}Mostrar na pasta</button>` : ""}
+      ${a.criado_em ? `<div class="dica" style="margin:0">Agendado em ${esc(new Date(a.criado_em).toLocaleString("pt-BR"))}</div>` : ""}
+    </div></div>`);
+}
+
+// ----- conversas -----
+TELAS.conversas = async (so) => {
+  if (!so) await carregar("conversas");
+  const cs = filtra(S.conversas, c => c.chave + c.nota).filter(filtroConv);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Conversas</h1><p>As ativas aparecem primeiro na hora de criar. Clique para assistir e anotar.</p></div></div>
+  <div class="filtros">${chipsConversa()}</div>
+  <div class="grade">${cs.map(c => `
+    <div class="item ${c.ativa ? "" : "apagado"}" data-video="${esc(c.rel)}" onclick="abrirConversa(${js(c.rel)})">
+      <div class="tela"><img loading="lazy" src="${thumb(c.rel, 3, 320)}"></div>
+      <div class="canto"><span class="etiq ${c.ativa ? "bom" : ""}">${c.ativa ? "Ativa" : "Desativada"}</span></div>
+      <span class="dur">${durTxt(c.dur)}</span>
+      <div class="rod"><b>${esc(c.chave)}</b><small>${esc(c.nota || c.pasta.replace(/^\d - /, ""))}</small></div></div>`).join("")}</div>`;
+  ligarHover();
+};
+function abrirConversa(r) {
+  const c = S.conversas.find(x => x.rel === r);
+  modal(`<div class="modal"><video src="${media(r)}" controls autoplay></video><div class="info">
+    <div class="faixa"><h2 style="flex:1">Conversa ${esc(c.chave)}</h2><button class="btn peq fant" onclick="fecharModal()">${ic("x")}</button></div>
+    <div class="dica" style="margin:0">${esc(c.pasta)} · ${durTxt(c.dur)}</div>
+    <label class="faixa" style="cursor:pointer"><input type="checkbox" ${c.ativa ? "checked" : ""} onchange="salvarConv(${js(r)},{ativa:this.checked})"> Ativa (boa para usar)</label>
+    <label class="campo"><span>Nota</span><input class="inp" value="${esc(c.nota)}" placeholder="Ex.: tem foto, tema claro…" onchange="salvarConv(${js(r)},{nota:this.value})"></label>
+    <div class="dica">${c.legendas} legenda(s) cadastrada(s) para ela.</div>
+    <div class="dupla"><button class="btn" onclick="fecharModal();legSel=${js(c.chave)};ir('legendas')">${ic("texto")}Editar legendas</button>
+    <button class="btn pri" onclick="fecharModal();addConversa(${js(r)});ir('criar')">${ic("mais")}Usar num vídeo</button></div>
+    <button class="btn perigo" onclick="removerConv(${js(r)})">${ic("lixo")}Remover conversa</button>
+  </div></div>`);
+}
+async function removerConv(r) {
+  if (!await dialogo({ titulo: "Remover esta conversa?", texto: "Ela vai para _arquivo/conversas_removidas (dá para recuperar). Os vídeos já feitos com ela continuam.", ok: "Remover", perigo: true })) return;
+  if (!await tentar(() => api("/api/conversas/remover", { rel: r }), "Conversa removida.")) return;
+  fecharModal(); await carregar("conversas"); atualizar(); redesenhar();
+}
+async function salvarConv(r, d) {
+  await tentar(() => api("/api/conversas/salvar", { rel: r, ...d }));
+  Object.assign(S.conversas.find(x => x.rel === r), d); atualizar(); redesenhar();
+}
+
+// ----- capas -----
+TELAS.capas = async (so) => {
+  if (!so) await carregar("capas");
+  const cs = filtra(S.capas, c => c.nome + c.arquivo);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Capas</h1><p>Fotos usadas na intro. O nome da capa vira o nome da pasta dos vídeos.</p></div></div>
+  <div class="solta" id="solta" onclick="$('#arqCapa').click()">${ic("imagem")} Arraste fotos aqui ou clique para escolher (jpg, png, webp)
+    <input type="file" id="arqCapa" accept="image/*" multiple hidden></div>
+  <div style="height:16px"></div>
+  <div class="grade">${cs.map(c => `
+    <div class="item ${c.ativa ? "" : "apagado"}" onclick="abrirCapa(${js(c.rel)})"><div class="tela"><img loading="lazy" src="${thumb(c.rel, 0, 320)}"></div>
+      <div class="canto"><span class="etiq azul">${esc(c.pasta)}</span></div>
+      <div class="rod"><b>${esc(c.nome)}</b><small>${esc(c.arquivo)}</small></div></div>`).join("")}</div>`;
+  const z = $("#solta"), inp = $("#arqCapa");
+  inp.onchange = () => enviarCapas(inp.files);
+  z.ondragover = e => { e.preventDefault(); z.classList.add("on"); };
+  z.ondragleave = () => z.classList.remove("on");
+  z.ondrop = e => { e.preventDefault(); z.classList.remove("on"); enviarCapas(e.dataTransfer.files); };
+};
+async function enviarCapas(files) {
+  for (const f of files) {
+    const dados = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+    await tentar(() => api("/api/capas/enviar", { nome: f.name, dados }), `Capa adicionada: ${f.name}`);
+  }
+  await carregar("capas"); atualizar(); redesenhar();
+}
+function abrirCapa(r) {
+  const c = S.capas.find(x => x.rel === r);
+  modal(`<div class="modal"><img src="${media(r)}" style="height:min(86vh,900px);aspect-ratio:9/16;object-fit:cover;display:block"><div class="info">
+    <div class="faixa"><h2 style="flex:1">${esc(c.nome)}</h2><button class="btn peq fant" onclick="fecharModal()">${ic("x")}</button></div>
+    <label class="campo"><span>Nome (também é o nome da pasta dos vídeos)</span><input class="inp" id="nomeCapa" value="${esc(c.nome)}"></label>
+    <label class="faixa" style="cursor:pointer"><input type="checkbox" id="ativaCapa" ${c.ativa ? "checked" : ""}> Mostrar na hora de criar</label>
+    <button class="btn pri" onclick="salvarCapa(${js(r)})">${ic("check")}Salvar</button>
+    <button class="btn" onclick="fecharModal();C.capa=${js(r)};ir('criar')">${ic("mais")}Usar num vídeo</button>
+    <button class="btn perigo" onclick="removerCapa(${js(r)})">${ic("lixo")}Remover capa</button>
+  </div></div>`);
+}
+async function salvarCapa(r) {
+  await tentar(() => api("/api/capas/salvar", { rel: r, nome: $("#nomeCapa").value.trim(), ativa: $("#ativaCapa").checked }), "Capa salva.");
+  fecharModal(); await carregar("capas"); redesenhar();
+}
+async function removerCapa(r) {
+  if (!await dialogo({ titulo: "Remover esta capa?", texto: "Ela vai para _arquivo/capas_removidas (dá para recuperar).", ok: "Remover", perigo: true })) return;
+  if (!await tentar(() => api("/api/capas/remover", { rel: r }), "Capa removida.")) return;
+  fecharModal(); await carregar("capas"); atualizar(); redesenhar();
+}
+
+// ----- músicas -----
+let tocando = null;
+TELAS.musicas = async (so) => {
+  if (!so) await carregar("musicas");
+  const ms = filtra(S.musicas, m => m.nome + m.estilo);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Músicas</h1><p>As ativas entram no sorteio da música aleatória. O app usa o trecho mais animado de cada uma.</p></div>
+    <div class="acoes"><button class="btn" onclick="tentar(()=>api('/api/abrir',{rel:'Músicas'}))">${ic("abrir")}Abrir pasta</button></div></div>
+  <div class="card" style="padding:14px 16px;margin-bottom:14px"><div class="faixa">
+    <input class="inp" id="nomeMus" placeholder="Nome da música e artista, ex.: Pedro Sampaio Jetski" style="flex:1;min-width:260px">
+    <select class="inp" id="estMus" style="width:140px"><option>funk</option><option>sertanejo</option><option>outro</option></select>
+    <button class="btn pri" onclick="baixarMus()">${ic("baixar")}Baixar</button></div></div>
+  <div class="card"><table><tr><th style="width:52px"></th><th>Música</th><th>Estilo</th><th>Duração</th><th>No sorteio</th><th></th></tr>
+    ${ms.map(m => `<tr><td><button class="btn peq" onclick="tocar(this,${js(m.rel)})">${ic(tocando === m.rel ? "pause" : "play")}</button></td>
+      <td><b>${esc(m.nome)}</b></td>
+      <td><select class="inp" style="width:130px;height:32px" onchange="salvarMus(${js(m.rel)},{estilo:this.value})">${["funk", "sertanejo", "outro"].map(e => `<option ${m.estilo === e ? "selected" : ""}>${e}</option>`).join("")}</select></td>
+      <td class="dica">${durTxt(m.dur)}</td>
+      <td><input type="checkbox" ${m.ativa ? "checked" : ""} onchange="salvarMus(${js(m.rel)},{ativa:this.checked})"></td>
+      <td style="text-align:right"><button class="btn peq perigo" onclick="removerMus(${js(m.rel)})">${ic("lixo")}</button></td></tr>`).join("")}
+  </table></div><audio id="player"></audio>`;
+};
+function tocar(b, r) {
+  const a = $("#player");
+  if (tocando === r) { a.pause(); tocando = null; b.innerHTML = ic("play"); return; }
+  document.querySelectorAll("td .btn.peq").forEach(x => { if (x.innerHTML.includes("M8 5v14")) x.innerHTML = ic("play"); });
+  a.src = media(r); a.currentTime = 0; a.play(); tocando = r; b.innerHTML = ic("pause");
+  a.onended = () => { tocando = null; b.innerHTML = ic("play"); };
+}
+async function baixarMus() {
+  const nome = $("#nomeMus").value.trim();
+  if (!nome) return aviso("Escreva o nome da música.", "erro");
+  await tentar(() => api("/api/musicas/baixar", { nome, estilo: $("#estMus").value }), "Baixando… ela aparece aqui quando terminar.");
+  $("#nomeMus").value = ""; atualizar();
+}
+async function salvarMus(r, d) { await tentar(() => api("/api/musicas/salvar", { rel: r, ...d })); Object.assign(S.musicas.find(m => m.rel === r), d); }
+async function removerMus(r) {
+  if (!await dialogo({ titulo: "Remover esta música?", texto: "Ela vai para _arquivo/musicas_removidas (dá para recuperar).", ok: "Remover", perigo: true })) return;
+  if (!await tentar(() => api("/api/musicas/remover", { rel: r }), "Música removida.")) return;
+  await carregar("musicas"); atualizar(); redesenhar();
+}
+
+// ----- legendas -----
+let legSel = "_geral";
+TELAS.legendas = async (so) => {
+  if (!so) await carregar("legendas", "conversas", "capas");
+  const convs = filtra(S.conversas, c => c.chave);
+  const lista = S.legendas[legSel] || [];
+  const capaPrev = S.capas.find(c => c.ativa)?.rel;
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Legendas</h1><p>Banco de legendas. No lote, cada conversa usa as dela; sem nenhuma, usa as gerais. Uma linha por linha da legenda. Salva sozinho enquanto você digita.</p></div>
+    <div class="acoes"><button class="btn pri" onclick="salvarLegs()">${ic("check")}Salvar</button></div></div>
+  <div class="leg-grid">
+    <div class="card leg-lista">
+      <a class="${legSel === "_geral" ? "on" : ""}" onclick="legSel='_geral';redesenhar()"><span>${ic("texto")}</span><span>Gerais</span><small>${(S.legendas._geral || []).length}</small></a>
+      ${convs.map(c => `<a class="${legSel === c.chave ? "on" : ""}" onclick="legSel=${js(c.chave)};redesenhar()"><img loading="lazy" src="${thumb(c.rel, 3, 80)}"><span>${esc(c.chave)}${c.ativa ? "" : ' <small>(desativada)</small>'}</span><small>${(S.legendas[c.chave] || []).length}</small></a>`).join("")}
+    </div>
+    <div class="card" style="padding:16px">
+      <div class="faixa" style="margin-bottom:14px"><h3 style="margin:0;flex:1">${legSel === "_geral" ? "Legendas gerais" : "Conversa " + esc(legSel)}</h3>
+        <button class="btn" onclick="(S.legendas[legSel]=S.legendas[legSel]||[]).push('');redesenhar()">${ic("mais")}Nova legenda</button></div>
+      ${lista.map((l, i) => `<div class="leg-item"><textarea class="inp" oninput="S.legendas[legSel][${i}]=this.value.split('\\n').join('|');mudouLegs()">${esc(linhasLeg(l))}</textarea>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${capaPrev ? `<button class="btn peq" title="Ver na capa" onclick="verLeg(${i})">${ic("olho")}</button>` : ""}
+          <button class="btn peq perigo" title="Apagar" onclick="S.legendas[legSel].splice(${i},1);mudouLegs();redesenhar()">${ic("lixo")}</button></div></div>`).join("") || `<div class="vazio">Nenhuma legenda aqui ainda.</div>`}
+    </div>
+  </div>`;
+};
+async function salvarLegs(silencioso) {
+  clearTimeout(tLegs); legsSujas = false;
+  await tentar(() => api("/api/legendas", S.legendas), silencioso ? "" : "Legendas salvas."); await carregar("conversas");
+}
+let tLegs, legsSujas = false;
+function mudouLegs() { legsSujas = true; clearTimeout(tLegs); tLegs = setTimeout(() => salvarLegs(true), 1200); }
+async function verLeg(i) {
+  const capa = (S.capas.find(c => c.rel === C.capa) || S.capas.find(c => c.ativa)).rel;
+  const r = await fetch("/api/previa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capa, legenda: S.legendas[legSel][i] }) });
+  modal(`<div class="modal simples" style="width:auto;padding:12px"><img src="${URL.createObjectURL(await r.blob())}" style="height:min(84vh,860px);border-radius:12px;display:block"></div>`);
+}
+
+// ----- organizador (todas as pastas) -----
+let bibSel = 0, bibFiltro = "todos";
+const MARCAS = [["fav", "estrela", "Favorito", "F"], ["usado", "check", "Usado", "U"], ["lixo", "x", "Lixo", "D"]];
+TELAS.biblioteca = async (so) => {
+  if (!so) await carregar("bib");
+  const sec = S.bib[bibSel];
+  const passa = x => bibFiltro === "todos" ? !x.lixo : bibFiltro === "sem" ? !x.fav && !x.usado && !x.lixo : x[bibFiltro];
+  const itens = filtra(sec.itens, x => x.nome + x.nota).filter(passa);
+  S.listaBib = itens;
+  const n = f => sec.itens.filter(x => f === "todos" ? !x.lixo : f === "sem" ? !x.fav && !x.usado && !x.lixo : x[f]).length;
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Organizador</h1><p>Todas as pastas do projeto. Marque ⭐ favorito, ✓ usado ou ✗ lixo (teclas F, U, D no vídeo aberto).</p></div>
+    <div class="acoes"><button class="btn" onclick="tentar(()=>api('/api/abrir',{rel:${js(sec.pasta)}}))">${ic("abrir")}Abrir pasta</button></div></div>
+  <div class="filtros">${S.bib.map((s, i) => `<span class="chip ${i === bibSel ? "on" : ""}" onclick="bibSel=${i};redesenhar()">${esc(s.titulo)}<span class="n">${s.itens.length}</span></span>`).join("")}</div>
+  <div class="filtros">${[["todos", "Todos"], ["fav", "⭐ Favoritos"], ["usado", "✓ Usados"], ["lixo", "✗ Lixo"], ["sem", "Sem marca"]].map(([k, t]) => `<span class="chip ${bibFiltro === k ? "on" : ""}" onclick="bibFiltro='${k}';redesenhar()">${t}<span class="n">${n(k)}</span></span>`).join("")}</div>
+  <div class="grade">${itens.map((x, i) => `<div class="item ${x.lixo ? "apagado" : ""}" data-video="${esc(x.rel)}" onclick="abrirBib(${i})"><div class="tela"><img loading="lazy" src="${thumb(x.rel, 1, 300)}"></div>
+    <div class="canto">${x.fav ? '<span class="etiq sertanejo">⭐</span>' : ""}${x.usado ? '<span class="etiq bom">✓ usado</span>' : ""}${x.lixo ? '<span class="etiq ruim">✗ lixo</span>' : ""}</div>
+    <div class="rod"><b>${esc(x.nome)}</b><small>${esc(x.nota || x.mb + " MB")}</small></div></div>`).join("") || `<div class="vazio">${ic("pasta")}Nada aqui com esse filtro.</div>`}</div>`;
+  ligarHover();
+};
+let bibAberto = -1;
+function abrirBib(i) {
+  const x = S.listaBib[i]; bibAberto = i;
+  modal(`<div class="modal"><video src="${media(x.rel)}" controls autoplay></video><div class="info">
+    <div class="faixa"><h2 style="flex:1;word-break:break-all">${esc(x.nome)}</h2>
+      ${i > 0 ? `<button class="btn peq fant" onclick="abrirBib(${i - 1})">${ic("esq")}</button>` : ""}
+      ${i < S.listaBib.length - 1 ? `<button class="btn peq fant" onclick="abrirBib(${i + 1})">${ic("seta")}</button>` : ""}
+      <button class="btn peq fant" onclick="fecharModal()">${ic("x")}</button></div>
+    <div class="dica" style="margin:0">${esc(S.bib[bibSel].titulo)} · ${x.mb} MB · ${i + 1} de ${S.listaBib.length}</div>
+    <div class="dupla" id="bibMarcas">${botoesMarca(x)}</div>
+    <label class="campo"><span>Nota</span><input class="inp" value="${esc(x.nota)}" placeholder="Ex.: boa pra capa de cabelo" onchange="marcarBib(${i},{nota:this.value})"></label>
+    ${x.link ? `<a class="btn" href="${esc(x.link)}" target="_blank">${ic("link")}Ver post original</a>` : ""}
+    <button class="btn" onclick="tentar(()=>api('/api/abrir',{rel:${js(x.rel)}}))">${ic("abrir")}Mostrar na pasta</button>
+    <div class="dica">Setas ← → passam de vídeo. F, U e D marcam.</div>
+  </div></div>`);
+}
+const botoesMarca = x => MARCAS.map(([k, i, t, tecla]) => `<button class="btn ${k === "lixo" ? "ruim" : "bom"} ${x[k] ? "on" : ""}" onclick="marcarBib(bibAberto,{${k}:!S.listaBib[bibAberto].${k}})">${ic(i)}${t} <span class="dica" style="margin:0">${tecla}</span></button>`).join("");
+async function marcarBib(i, d) {
+  const x = S.listaBib[i];
+  await tentar(() => api("/api/videos/marcar", { rel: x.rel, ...d }));
+  Object.assign(x, d);
+  const el = $("#bibMarcas"); if (el) el.innerHTML = botoesMarca(x);
+}
+document.addEventListener("keydown", e => {
+  if (!$("#fundo").classList.contains("on") || bibAberto < 0 || S.rota !== "biblioteca" || e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase(), x = S.listaBib[bibAberto];
+  if (k === "arrowright" && bibAberto < S.listaBib.length - 1) abrirBib(bibAberto + 1);
+  if (k === "arrowleft" && bibAberto > 0) abrirBib(bibAberto - 1);
+  const m = { f: "fav", u: "usado", d: "lixo" }[k];
+  if (m) marcarBib(bibAberto, { [m]: !x[m] });
+});
+
+// ----- configurações -----
+TELAS.config = async () => {
+  const c = S.estado.config;
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Configurações</h1><p>Padrões usados em todas as montagens.</p></div></div>
+  <div class="card" style="padding:18px;max-width:720px">
+    <label class="campo"><span>Duração da intro: <b id="vDur">${c.dur}s</b></span><input type="range" min="1.5" max="5" step="0.5" value="${c.dur}" oninput="$('#vDur').textContent=this.value+'s'" onchange="cfg({dur:+this.value})"></label>
+    <label class="campo"><span>Força do zoom in/out: <b id="vZoom">${Math.round(c.zoom * 1000) / 10}%</b></span><input type="range" min="0" max="0.1" step="0.005" value="${c.zoom}" oninput="$('#vZoom').textContent=Math.round(this.value*1000)/10+'%'" onchange="cfg({zoom:+this.value})"></label>
+    <label class="campo"><span>Vídeos montados ao mesmo tempo</span><div class="seg">${[1, 2, 3, 4].map(n => `<button class="${c.paralelo === n ? "on" : ""}" onclick="cfg({paralelo:${n}}).then(()=>ir('config'))">${n}</button>`).join("")}</div>
+      <div class="dica">Mais ao mesmo tempo é mais rápido, mas deixa o PC pesado.</div></label>
+    <label class="campo"><span>Estilos padrão da música aleatória</span><div class="faixa">${["funk", "sertanejo", "outro"].map(e => `<span class="chip ${c.estilos.includes(e) ? "on" : ""}" onclick="cfg({estilos:${JSON.stringify(c.estilos)}.includes('${e}')?${JSON.stringify(c.estilos)}.filter(x=>x!=='${e}'):[...${JSON.stringify(c.estilos)},'${e}']}).then(()=>ir('config'))">${e}</span>`).join("")}</div></label>
+    <div class="faixa" style="margin-top:8px"><button class="btn" onclick="tentar(()=>api('/api/abrir',{}))">${ic("abrir")}Abrir pasta do projeto</button></div>
+  </div>
+  <div class="card" style="padding:18px;max-width:720px;margin-top:14px">
+    <h3 style="margin:0 0 12px">Gancho final</h3>
+    <label class="campo"><span>Texto que aparece no fim do vídeo (vazio = sem gancho)</span><input class="inp" value="${esc(c.fim)}" onchange="cfg({fim:this.value})"></label>
+    <label class="campo"><span>Duração do gancho: <b id="vFim">${c.fim_dur}s</b></span><input type="range" min="0.5" max="3" step="0.1" value="${c.fim_dur}" oninput="$('#vFim').textContent=this.value+'s'" onchange="cfg({fim_dur:+this.value})"></label>
+  </div>
+  <div class="card" style="padding:18px;max-width:720px;margin-top:14px">
+    <h3 style="margin:0 0 4px">Legenda do post</h3><div class="dica" style="margin:0 0 12px">Vai junto em todo vídeo na hora de postar. Use {gancho} para colocar a legenda da intro no texto.</div>
+    <label class="campo"><span>Texto padrão</span><textarea class="inp" style="min-height:120px" onchange="cfg({post_texto:this.value})">${esc(c.post_texto)}</textarea></label>
+    <label class="campo"><span>Hashtags</span><textarea class="inp" onchange="cfg({post_hashtags:this.value})">${esc(c.post_hashtags)}</textarea></label>
+  </div>`;
+};
+async function cfg(d) { await tentar(() => api("/api/config", d)); await atualizar(); }
+
+// ---------- perfis ----------
+let perfilAntes = "", perfilVisto = "", perfilEditando = "";
+function seletorPerfil() {
+  const p = S.estado.perfil;
+  const h = `<div class="perfil-av">${esc(p.nome.slice(0, 1).toUpperCase())}</div><div class="perfil-txt"><small>Perfil</small><b>${esc(p.nome)}</b></div>${ic("seta")}`;
+  if (h !== perfilAntes) { $("#perfil").innerHTML = h; perfilAntes = h; }
+  const trocou = perfilVisto && perfilVisto !== p.id;
+  perfilVisto = p.id;
+  if (trocou) trocouPerfil();
+}
+function abrirPerfis() {
+  const ps = S.estado.perfis, at = S.estado.perfil.id;
+  modal(`<div class="modal simples modal-perfis"><div class="mp-cab"><h3>Perfis</h3><button class="btn peq fant" onclick="fecharModal()">${ic("x")}</button></div>
+    <p class="dica" style="margin:0 0 14px">Cada perfil tem as próprias capas/modelos e vídeos prontos. Conversas, músicas e legendas são de todos.</p>
+    <div class="lista-perfis">${ps.map(p => perfilEditando === p.id ? `
+      <div class="lp on">
+        <div class="perfil-av">${esc(p.nome.slice(0, 1).toUpperCase())}</div>
+        <input class="inp" id="nomePerfil" value="${esc(p.nome)}" onkeydown="if(event.key==='Enter')salvarNomePerfil(${js(p.id)});if(event.key==='Escape'){event.stopPropagation();perfilEditando='';abrirPerfis()}">
+        <button class="btn peq pri" onclick="salvarNomePerfil(${js(p.id)})">${ic("check")}Salvar</button>
+        <button class="btn peq fant" onclick="perfilEditando='';abrirPerfis()">Cancelar</button>
+      </div>` : `
+      <div class="lp ${p.id === at ? "on" : ""}">
+        <div class="perfil-av">${esc(p.nome.slice(0, 1).toUpperCase())}</div>
+        <div class="perfil-txt"><b>${esc(p.nome)}</b><small>${esc(p.prontos)}</small></div>
+        <button class="btn peq" onclick="perfilEditando=${js(p.id)};abrirPerfis()">Renomear</button>
+        ${p.id === at ? `<span class="etiq azul">Em uso</span>` : `<button class="btn peq pri" onclick="trocarPerfil(${js(p.id)})">Usar</button>`}
+        ${p.id !== at && p.id !== "p1" ? `<button class="btn peq perigo" title="Tirar da lista" onclick="removerPerfil(${js(p.id)})">${ic("lixo")}</button>` : ""}
+      </div>`).join("")}</div>
+    <div class="faixa" style="margin-top:16px;flex-wrap:nowrap"><input class="inp" id="novoPerfil" placeholder="Nome do novo perfil" onkeydown="if(event.key==='Enter')criarPerfil()">
+      <button class="btn pri" style="flex:none" onclick="criarPerfil()">${ic("mais")}Criar perfil</button></div></div>`);
+  setTimeout(() => { const i = $(perfilEditando ? "#nomePerfil" : "#novoPerfil"); if (i) { i.focus(); if (perfilEditando) i.select(); } }, 50);
+}
+async function trocarPerfil(id) {
+  if (!await tentar(() => api("/api/perfis/trocar", { id }))) return;
+  fecharModal(); await atualizar();
+}
+async function criarPerfil() {
+  const nome = $("#novoPerfil").value.trim();
+  if (!nome) return aviso("Escreva o nome do perfil.", "erro");
+  if (await tentar(() => api("/api/perfis/criar", { nome }), `Perfil criado: ${nome}`)) { fecharModal(); await atualizar(); }
+}
+async function salvarNomePerfil(id) {
+  const nome = $("#nomePerfil").value.trim();
+  if (!nome) return aviso("Escreva o nome do perfil.", "erro");
+  if (!await tentar(() => api("/api/perfis/renomear", { id, nome }), "Nome do perfil salvo.")) return;
+  perfilEditando = ""; await atualizar(); abrirPerfis();
+}
+async function removerPerfil(id) {
+  const p = S.estado.perfis.find(x => x.id === id);
+  const pasta = p.prontos.split("/").slice(0, -1).join("/") || p.prontos;
+  if (!await dialogo({ titulo: `Tirar o perfil "${p.nome}" da lista?`, texto: `Nenhum arquivo é apagado: as fotos e vídeos continuam na pasta ${pasta}.`, ok: "Tirar da lista", perigo: true })) return;
+  if (await tentar(() => api("/api/perfis/remover", { id }), "Perfil tirado da lista.")) { await atualizar(); abrirPerfis(); }
+}
+function trocouPerfil() {
+  C.capa = null; L.capas.clear(); SEL.clear(); filtroP = ""; marcaP = "";
+  aviso(`Perfil em uso: ${S.estado.perfil.nome}`, "ok");
+  ir(S.rota);
+}
+
+// ---------- diálogo (no lugar de confirm/prompt, que não abrem em todas as janelas) ----------
+let fimDialogo = null;
+function dialogo({ titulo, texto = "", ok = "Confirmar", perigo = false }) {
+  if (fimDialogo) fecharDialogo(false);
+  $("#dialogo").innerHTML = `<div class="modal simples dlg"><h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : ""}
+    <div class="faixa" style="justify-content:flex-end"><button class="btn fant" onclick="fecharDialogo(false)">Cancelar</button>
+    <button class="btn ${perigo ? "perigo-cheio" : "pri"}" id="dlgOk" onclick="fecharDialogo(true)">${esc(ok)}</button></div></div>`;
+  $("#fundo2").classList.add("on");
+  setTimeout(() => $("#dlgOk")?.focus(), 30);
+  return new Promise(res => { fimDialogo = res; });
+}
+function fecharDialogo(v) {
+  $("#fundo2").classList.remove("on"); $("#dialogo").innerHTML = "";
+  const f = fimDialogo; fimDialogo = null; if (f) f(v);
+}
+
+// ---------- modal ----------
+function modal(html) { $("#modal").innerHTML = html; $("#fundo").classList.add("on"); }
+function fecharModal() { perfilEditando = ""; $("#fundo").classList.remove("on"); $("#modal").innerHTML = ""; if (S.rota === "biblioteca" && bibAberto >= 0) { bibAberto = -1; redesenhar(); } }
+
+// ---------- chat com o Claude ----------
+const CH = { aberto: false, ocupado: false, assin: "", desde: 0 };
+function mdSimples(t) {
+  const linhas = esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").split("\n");
+  let h = "", lista = false;
+  for (const l of linhas) {
+    const m = l.match(/^\s*[-*] (.*)/);
+    if (m) { if (!lista) { h += "<ul>"; lista = true; } h += `<li>${m[1]}</li>`; continue; }
+    if (lista) { h += "</ul>"; lista = false; }
+    h += l + "<br>";
+  }
+  return (lista ? h + "</ul>" : h).replace(/(<br>)+$/, "");
+}
+// chat encaixado do lado direito: o app encolhe em vez de ficar por baixo
+function chatMostrar(on) {
+  CH.aberto = on;
+  $("#chat").classList.toggle("on", on); $("#chatBtn").classList.toggle("on", on);
+  document.body.classList.toggle("chat-on", on);
+  localStorage.chatAberto = on ? "1" : "";
+  ajustarEspaco();
+  if (on) { CH.assin = ""; chatAtualizar(); setTimeout(() => $("#chatTxt").focus(), 220); }
+}
+function chatAbrir() { chatMostrar(!CH.aberto); }
+function chatFechar() { chatMostrar(false); }
+// espaco livre para o app (tirando o chat): decide se o menu lateral fica so com icones
+function ajustarEspaco() {
+  const livre = window.innerWidth - (CH.aberto && window.innerWidth > 1000 ? (+localStorage.chatW || 420) : 0);
+  document.body.classList.toggle("compacto", livre < 1150);
+  document.body.classList.toggle("apertado", livre < 1300);
+}
+addEventListener("resize", ajustarEspaco);
+function chatLargura(w) {
+  w = Math.round(Math.max(320, Math.min(w, window.innerWidth * 0.6)));
+  document.documentElement.style.setProperty("--chatw", w + "px");
+  localStorage.chatW = w;
+  ajustarEspaco();
+}
+function chatLargo() { chatLargura((+localStorage.chatW || 420) > 520 ? 420 : 640); }
+(() => {
+  const alca = $("#chatAlca");
+  alca.addEventListener("mousedown", e => {
+    e.preventDefault(); document.body.classList.add("arrastando");
+    const mover = ev => chatLargura(window.innerWidth - ev.clientX);
+    const soltar = () => { document.body.classList.remove("arrastando"); removeEventListener("mousemove", mover); removeEventListener("mouseup", soltar); };
+    addEventListener("mousemove", mover); addEventListener("mouseup", soltar);
+  });
+  alca.addEventListener("dblclick", () => chatLargura(420));
+  if (localStorage.chatW) chatLargura(+localStorage.chatW);
+})();
+async function chatAtualizar() {
+  if (!CH.aberto && !CH.ocupado) return;
+  let r; try { r = await api("/api/chat"); } catch { return; }
+  const terminou = CH.ocupado && !r.ocupado;
+  CH.ocupado = r.ocupado;
+  $("#chatBtn").classList.toggle("pensando", r.ocupado);
+  $("#chatEnviar").textContent = r.ocupado ? "Parar" : "Enviar";
+  $("#chatEnviar").classList.toggle("pri", !r.ocupado);
+  $("#chatSub").textContent = r.ocupado ? `Trabalhando… ${Math.round(Date.now() / 1000 - r.inicio)} s` : "Peça qualquer coisa do estúdio";
+  const assin = JSON.stringify([r.msgs.length, r.ocupado, r.passos, r.texto]);
+  if (assin !== CH.assin && CH.aberto) {
+    CH.assin = assin;
+    const box = $("#chatMsgs"), noFim = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    let h = r.msgs.map(m => m.quem === "voce" ? `<div class="m voce">${esc(m.texto)}</div>` :
+      m.quem === "erro" ? `<div class="m erro">${esc(m.texto)}</div>` :
+      `<div class="m claude">${mdSimples(m.texto)}${m.passos?.length ? `<div class="passos">${m.passos.length} passo(s) feitos</div>` : ""}</div>`).join("");
+    if (r.ocupado) h += `<div class="vivo">${r.passos.slice(-4, -1).map(p => `<span>✓ ${esc(p)}</span>`).join("")}<span class="ult">${esc(r.passos.at(-1) || "Pensando…")}</span></div>`;
+    if (!h) h = `<div class="dica">Fale aqui como falaria comigo no Claude Code: separar vídeos para postar, refazer legendas, trocar de perfil, montar vídeos novos…</div>`;
+    box.innerHTML = h;
+    if (noFim || terminou) box.scrollTop = box.scrollHeight;
+  }
+  if (terminou) {
+    if (!CH.aberto) aviso("O Claude respondeu", "ok");
+    await carregar("videos", "capas", "conversas", "musicas", "legendas").catch(() => {});
+    if (!$("#fundo").classList.contains("on")) redesenhar();
+  }
+}
+async function chatEnviar() {
+  if (CH.ocupado) return tentar(() => api("/api/chat/parar", {}));
+  const t = $("#chatTxt").value.trim(); if (!t) return;
+  $("#chatTxt").value = "";
+  await tentar(async () => { await api("/api/chat", { msg: t }); CH.ocupado = true; });
+  chatAtualizar();
+}
+async function chatNova() {
+  if (!(await tentar(() => api("/api/chat/nova", {})))) return;
+  CH.assin = ""; chatAtualizar();
+}
+$("#chatTxt").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatEnviar(); } });
+
+// ---------- ciclo ----------
+let antes = "", versaoApp = "", refeitosAgora = 0;
+async function atualizar() {
+  try {
+    const pg = await (await fetch("/api/ping")).json();
+    // servidor ou interface atualizados: recarrega sozinho (espera se tiver janela aberta ou texto no chat)
+    if (pg.versao && versaoApp && pg.versao !== versaoApp && !$("#fundo").classList.contains("on") && !$("#chatTxt").value.trim()) {
+      sessionStorage.chatAberto = $("#chat").classList.contains("on") ? "1" : "";
+      return location.reload();
+    }
+    versaoApp = versaoApp || pg.versao;
+    S.estado = await api("/api/estado");
+  } catch { return; }
+  if (S.rota === "agendados") { agMarcarVisto(); const ac = $("#autoCard"); if (ac && ac.innerHTML !== autoCard()) ac.innerHTML = autoCard(); }
+  agAvisar(); autoAlerta();
+  barraTopo(); menu(); seletorPerfil();
+  const assin = S.estado.fila.map(t => t.id + t.status + t.progresso).join();
+  const terminou = antes && S.estado.fila.some(t => t.status === "ok" && !antes.includes(t.id + "ok"));
+  if (assin !== antes) {
+    if (S.rota === "fila") TELAS.fila();
+    const novos = antes ? S.estado.fila.filter(t => t.status === "ok" && t.refazer && !antes.includes(t.id + "ok")) : [];
+    const aindaRefaz = S.estado.fila.some(t => t.refazer && ["fila", "rodando"].includes(t.status));
+    if (novos.length) refeitosAgora += novos.length;
+    if (refeitosAgora && !aindaRefaz) {
+      aviso(`Pronto! ${refeitosAgora} vídeo(s) refeito(s). Estão marcados com "Refeito" nos Vídeos prontos.`, "ok", 9000);
+      refeitosAgora = 0;
+      if (S.rota === "prontos" && marcaP === "refazendo") marcaP = "refeito";
+      if (S.rota === "separar") TELAS.separar();
+    }
+    if (S.rota === "prontos" && !terminou) TELAS.prontos(true);
+    if (S.rota === "separar" && !terminou) TELAS.separar(true);
+    if (terminou) {
+      if (S.estado.fila.some(t => t.tipo === "musica" && t.status === "ok")) await carregar("musicas");
+      if (S.rota === "prontos") TELAS.prontos();
+      if (S.rota === "separar") TELAS.separar();
+      if (S.rota === "musicas") TELAS.musicas(true);
+    }
+    antes = assin;
+  }
+  if (S.rota === "painel" && $("#ativ")) $("#ativ").innerHTML = atividadeHtml();
+}
+
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#busca").focus(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") { e.preventDefault(); chatAbrir(); }
+  if (e.key === "Escape") { if (fimDialogo) fecharDialogo(false); else fecharModal(); }
+});
+$("#busca").oninput = e => { S.q = e.target.value; if (!["painel", "fila", "config"].includes(S.rota)) redesenhar(); };
+
+(async () => {
+  $("#seta").innerHTML = ic("seta"); $("#lupa").innerHTML = ic("busca"); $("#maisTopo").innerHTML = ic("mais");
+  if (window.janela) {
+    document.body.classList.add("nativo");
+    $("#ctl").innerHTML = `<button title="Minimizar" onclick="janela.min()"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14"/></svg></button>
+      <button title="Maximizar" onclick="janela.max()"><svg viewBox="0 0 24 24" class="i"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+      <button class="fechar" title="Fechar" onclick="janela.fechar()">${ic("x")}</button>`;
+  }
+  $("#engrenagem").innerHTML = ic("config"); $("#statusIc").innerHTML = ic("monitor");
+  $("#chatIc").innerHTML = ic("conversa"); $("#chatX").innerHTML = ic("seta"); $("#chatLarg").innerHTML = ic("largura");
+  api("/api/chat").then(r => { CH.ocupado = r.ocupado; }).catch(() => {});
+  setInterval(chatAtualizar, 1000);
+  await atualizar();
+  const r = location.hash.slice(1);
+  await ir(TELAS[r] ? r : "painel");
+  setInterval(atualizar, 1500);
+  if (sessionStorage.chatAberto || localStorage.chatAberto) { sessionStorage.chatAberto = ""; chatMostrar(true); }
+  ajustarEspaco();
+})();
