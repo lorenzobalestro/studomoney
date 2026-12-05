@@ -392,3 +392,9 @@ nav a .n .novo { display: inline-block; min-width: 18px; padding: 1px 6px; borde
 .auto-alerta span { color: var(--txt); }
 .auto-alerta small { color: #fca5a5; margin-top: 2px; }
 .auto-alerta a { color: #fca5a5; cursor: pointer; white-space: nowrap; align-self: center; text-decoration: underline; }
+
+/* conta do Claude no chat */
+.chat-login:empty { display: none; }
+.chat-login { padding: 8px 14px 0; }
+.chat-login .conta-ok { opacity: .6; font-size: 11px; }
+.chat-login .dica { margin: 0; }

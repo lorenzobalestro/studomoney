@@ -12,6 +12,7 @@ Musica:
   nome      -> qualquer outro texto: baixa o audio do YouTube pelo nome (yt-dlp) para Musicas/
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -23,7 +24,13 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sis = Path(__file__).parent
 base = sis.parent
 W, H, FPS = 1080, 1920, 30
-FONTE = str(Path(__file__).parent / "fontes" / "SF-Pro-Text-Bold.otf")  # fonte do iPhone
+def _fonte(nome, reserva="segoeuib.ttf"):
+    """Fonte do iPhone (SF Pro) em _sistema/fontes; sem ela, usa a Segoe UI do Windows."""
+    f = Path(__file__).parent / "fontes" / nome
+    return str(f) if f.exists() else str(Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / reserva)
+
+
+FONTE = _fonte("SF-Pro-Text-Bold.otf")  # fonte do iPhone
 EMOJI_DIR = Path(__file__).parent / "fontes" / "emoji"  # emojis da Apple (png), baixados sob demanda
 
 
@@ -143,7 +150,7 @@ def intro(foto, linhas, dur, destino, tmp, forca=0.035, efeito="zoom"):
         f"format=yuv420p[v];[v][1]overlay=0:0,format=yuv420p", *saida_cod])
 
 
-FONTE_FIM = str(Path(__file__).parent / "fontes" / "SF-Pro-Display-Semibold.otf")
+FONTE_FIM = _fonte("SF-Pro-Display-Semibold.otf", "seguisb.ttf")
 
 
 def quadro_fim(quadro, texto, destino):

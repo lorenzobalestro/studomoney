@@ -27,3 +27,4 @@ _sistema/automacoes.json
 __pycache__/
 node_modules/
 .hyperframes/
+_sistema/ferramentas/celular_tela/

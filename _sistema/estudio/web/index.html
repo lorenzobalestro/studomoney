@@ -30,6 +30,7 @@
       <label class="busca"><span id="lupa"></span><input id="busca" placeholder="Buscar nesta tela"><kbd>Ctrl K</kbd></label>
       <div class="pilula" id="pilula" onclick="ir('fila')">0 na fila</div>
       <button class="btn pri" onclick="ir('criar')"><span id="maisTopo"></span>Novo vídeo</button>
+      <button class="btn" id="celBtn" onclick="celularAbrir()" title="Espelhar e controlar o celular ligado no USB">Celular</button>
       <button class="btn chat-btn" id="chatBtn" onclick="chatAbrir()" title="Mostrar / esconder o chat (Ctrl+J)"><span id="chatIc"></span>Claude</button>
       <div class="ctl" id="ctl"></div>
     </header>
@@ -44,10 +45,12 @@
   <div class="chat-topo">
     <div><b>Claude</b><small id="chatSub">Peça qualquer coisa do estúdio</small></div>
     <div class="esp"></div>
+    <button class="btn fant peq" id="chatConta" onclick="chatConta()" title="Conta do Claude usada neste PC">Conta</button>
     <button class="btn fant peq" onclick="chatNova()" title="Começar conversa nova">Nova</button>
     <button class="btn fant peq" onclick="chatLargo()" title="Alargar / estreitar o chat" id="chatLarg"></button>
     <button class="btn fant peq" onclick="chatFechar()" title="Esconder (Ctrl+J)" id="chatX"></button>
   </div>
+  <div class="chat-login" id="chatLogin"></div>
   <div class="chat-msgs" id="chatMsgs"></div>
   <div class="chat-pe">
     <textarea class="inp" id="chatTxt" rows="2" placeholder="Ex.: separa mais 5 vídeos de cada conta para postar"></textarea>

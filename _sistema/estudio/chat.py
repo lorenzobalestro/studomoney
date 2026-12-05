@@ -48,6 +48,49 @@ def ocupado():
     return vivo["proc"] is not None
 
 
+# ---------- conta do Claude (cada PC entra com a propria conta) ----------
+_conta = {"t": 0.0, "dados": None}
+
+
+def conta(forcar=False):
+    """Quem esta logado no Claude Code deste PC. Guarda por 20 s para nao rodar o claude toda hora."""
+    if not forcar and _conta["dados"] and time.time() - _conta["t"] < 20:
+        return _conta["dados"]
+    exe = exe_claude()
+    if not exe:
+        d = {"instalado": False, "logado": False, "email": "", "plano": ""}
+    else:
+        try:
+            r = subprocess.run([exe, "auth", "status", "--json"], capture_output=True, timeout=20,
+                               creationflags=SEM_JANELA)
+            j = json.loads(r.stdout.decode("utf-8", "replace") or "{}")
+        except Exception:  # noqa: BLE001
+            j = {}
+        d = {"instalado": True, "logado": bool(j.get("loggedIn")), "email": j.get("email") or "",
+             "plano": j.get("subscriptionType") or ""}
+    _conta.update(t=time.time(), dados=d)
+    return d
+
+
+def entrar():
+    """Abre o login do Claude (janela de terminal + navegador). A pessoa entra com a conta dela."""
+    exe = exe_claude()
+    if not exe:
+        raise RuntimeError("Instale o Claude Code primeiro (rode instalar.ps1)")
+    novo_console = 0x00000010 if os.name == "nt" else 0
+    subprocess.Popen([exe, "auth", "login", "--claudeai"], cwd=str(BASE), creationflags=novo_console)
+    _conta["t"] = 0.0
+    return {"ok": True}
+
+
+def sair():
+    exe = exe_claude()
+    if exe:
+        subprocess.run([exe, "auth", "logout"], capture_output=True, timeout=30, creationflags=SEM_JANELA)
+    _conta["t"] = 0.0
+    return conta(True)
+
+
 def ver():
     with trava:
         return {"msgs": estado["msgs"][-200:], "ocupado": ocupado(), "passos": vivo["passos"][-12:],
@@ -73,6 +116,8 @@ def enviar(msg):
     exe = exe_claude()
     if not exe:
         raise RuntimeError("Não achei o Claude Code instalado (comando claude)")
+    if not conta()["logado"] and not conta(True)["logado"]:
+        raise RuntimeError("Entre com a sua conta do Claude primeiro (botão Entrar no topo do chat)")
     with trava:
         if ocupado():
             raise RuntimeError("O Claude ainda está respondendo")

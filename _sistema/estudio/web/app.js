@@ -1102,7 +1102,38 @@ function chatMostrar(on) {
   document.body.classList.toggle("chat-on", on);
   localStorage.chatAberto = on ? "1" : "";
   ajustarEspaco();
-  if (on) { CH.assin = ""; chatAtualizar(); setTimeout(() => $("#chatTxt").focus(), 220); }
+  if (on) { CH.assin = ""; chatAtualizar(); contaAtualizar(); setTimeout(() => $("#chatTxt").focus(), 220); }
+}
+// ---------- conta do Claude: cada PC entra com a propria conta ----------
+async function contaAtualizar() {
+  let c; try { c = await api("/api/chat/conta"); } catch { return; }
+  CH.conta = c;
+  $("#chatConta").textContent = c.logado ? "Sair" : "Entrar";
+  $("#chatConta").title = c.logado ? `Conectado como ${c.email}${c.plano ? " (" + c.plano + ")" : ""}. Clique para sair.` : "Entrar com a sua conta do Claude";
+  $("#chatLogin").innerHTML = !c.instalado
+    ? `<div class="m erro">Claude Code não está instalado neste PC. Rode <b>instalar.ps1</b> na pasta do projeto.</div>`
+    : c.logado ? `<small class="conta-ok">Conta: ${esc(c.email)}</small>`
+    : `<div class="dica"><b>Entre com a sua conta do Claude</b> para usar o chat.<br>Vai abrir uma janela e o navegador: faça o login lá e volte aqui.<br><button class="btn pri peq" onclick="chatConta()" style="margin-top:8px">Entrar com minha conta</button></div>`;
+  $("#chatTxt").disabled = !c.logado;
+}
+async function chatConta() {
+  if (CH.conta?.logado) {
+    if (!confirm(`Sair da conta ${CH.conta.email}?`)) return;
+    await tentar(() => api("/api/chat/sair", {}));
+    return contaAtualizar();
+  }
+  if (!(await tentar(() => api("/api/chat/entrar", {})))) return;
+  aviso("Faça o login na janela que abriu", "ok", 6000);
+  // espera o login terminar (ate 5 min)
+  for (let i = 0; i < 100; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    await contaAtualizar();
+    if (CH.conta?.logado) return aviso(`Conectado como ${CH.conta.email}`, "ok");
+  }
+}
+// ---------- celular (scrcpy) ----------
+async function celularAbrir() {
+  if (await tentar(() => api("/api/celular/abrir", {}))) aviso("Abrindo o celular numa janela", "ok");
 }
 function chatAbrir() { chatMostrar(!CH.aberto); }
 function chatFechar() { chatMostrar(false); }

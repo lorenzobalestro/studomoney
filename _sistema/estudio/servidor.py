@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chat  # noqa: E402
+import celular  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 SIS = AQUI.parent
@@ -896,7 +897,7 @@ class H(BaseHTTPRequestHandler):
             rotas = {"/api/estado": estado, "/api/capas": lista_capas, "/api/conversas": lista_conversas,
                      "/api/musicas": lista_musicas, "/api/videos": lista_videos, "/api/postados": lambda: [v for pf in dados["perfis"] for v in lista_videos(True, pf)], "/api/legendas": legendas,
                      "/api/biblioteca": lista_biblioteca, "/api/chat": chat.ver, "/api/agendados": lista_agendados,
-                     "/api/automacoes": lista_automacoes}
+                     "/api/automacoes": lista_automacoes, "/api/chat/conta": chat.conta, "/api/celular": celular.estado}
             if caminho_url in rotas:
                 return self._json(rotas[caminho_url]())
             self._json({"erro": "não achei"}, 404)
@@ -1091,6 +1092,12 @@ class H(BaseHTTPRequestHandler):
             return chat.parar()
         if u == "/api/chat/nova":
             return chat.nova()
+        if u == "/api/chat/entrar":
+            return chat.entrar()
+        if u == "/api/chat/sair":
+            return chat.sair()
+        if u == "/api/celular/abrir":
+            return celular.abrir()
         if u == "/api/abrir":
             f = caminho(p["rel"]) if p.get("rel") else BASE
             if f.is_file():
@@ -1110,7 +1117,7 @@ def iniciar(porta):
 
 
 # ---------------- reinicio automatico ----------------
-CODIGO = [AQUI / "servidor.py", AQUI / "chat.py"]
+CODIGO = [AQUI / "servidor.py", AQUI / "chat.py", AQUI / "celular.py"]
 
 
 def assinatura(arqs):
