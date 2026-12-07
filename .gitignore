@@ -38,3 +38,6 @@ _sistema/estudio/duracoes_cache.json
 _sistema/estudio/postados_pendentes*
 _sistema/views.json
 chats/
+_sistema/bot_dm/interacoes.json
+_sistema/bot_dm/interacoes.tmp
+_sistema/estudio/ugc.json

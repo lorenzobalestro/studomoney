@@ -28,6 +28,7 @@ BASE = Path(__file__).resolve().parent
 import os
 PERFIS = Path(os.environ["LOCALAPPDATA"]) / "FIDEStu" / "contas"  # mesmas pastas do app FIDE
 ESTADO = BASE / "estado.json"
+INTERACOES = BASE / "interacoes.json"   # lido pela aba "Interações" do app
 LOG = BASE / "bot_dm.log"
 CHROME = next((str(c) for c in [Path(os.environ.get("ProgramFiles", "")) / "Google/Chrome/Application/chrome.exe",
                                  Path(os.environ.get("ProgramFiles(x86)", "")) / "Google/Chrome/Application/chrome.exe",
@@ -44,10 +45,7 @@ CONTAS = {
 
 # Linhas da DM (cada item vira uma linha).
 MENSAGEM = [
-    "Oii amg, vi teu comentário 👀",
-    "Se você tá com aquela dúvida que não sai da cabeça, eu te ajudo a descobrir a verdade, sem confronto e sem exposição.",
-    "Entra no meu site: provaoculta.com",
-    "Clica em \"Solicitar teste\", preenche o formulário do seu parceiro(a) e já já começamos 🔥",
+    "Oii amg, vi teu comentário 👀 já viu meu site? provaoculta.com",
 ]
 
 REELS_OLHADOS = 15          # últimos posts/reels de cada conta
@@ -78,9 +76,24 @@ def eh_teste(texto):
     return re.search(r"\bteste\b", t) is not None
 
 
+def janela_na_tela(conta):
+    """O bot abre o Chrome escondido (-2400) e o Chrome grava essa posição no perfil;
+    sem isso, quando você abre a conta pelo app a janela aparece fora da tela."""
+    f = PERFIS / CONTAS[conta] / "Default" / "Preferences"
+    try:
+        pr = json.loads(f.read_text(encoding="utf-8"))
+        wp = pr.get("browser", {}).get("window_placement") or {}
+        if wp.get("left", 0) < 0 or wp.get("top", 0) < 0:
+            wp.update({"left": 60, "top": 30, "right": 1360, "bottom": 980, "maximized": False})
+            pr["browser"]["window_placement"] = wp
+            f.write_text(json.dumps(pr, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        pass
+
+
 def abrir(p, conta, visivel):
     PERFIS.mkdir(exist_ok=True)
-    return p.chromium.launch_persistent_context(
+    ctx = p.chromium.launch_persistent_context(
         str(PERFIS / CONTAS[conta]),
         executable_path=CHROME,
         headless=False,
@@ -88,6 +101,15 @@ def abrir(p, conta, visivel):
         locale="pt-BR",
         args=["--disable-blink-features=AutomationControlled"] + ([] if visivel else ["--window-position=-2400,0"]),
     )
+    fechar = ctx.close
+
+    def fechar_e_arrumar(*a, **k):  # vale pra todo script que usa abrir() (bot, agendar.py...)
+        try:
+            return fechar(*a, **k)
+        finally:
+            janela_na_tela(conta)
+    ctx.close = fechar_e_arrumar
+    return ctx
 
 
 def api(page, caminho):
@@ -108,6 +130,7 @@ def comentarios_teste(page, usuario):
     # das respostas GraphQL que a própria página carrega.
     limite = time.time() - DIAS_MAX * 86400
     achados, vistos = [], set()
+    reel_atual = [""]
 
     def andar(o):
         if isinstance(o, dict):
@@ -138,7 +161,8 @@ def comentarios_teste(page, usuario):
                 continue
             vistos.add(cid)
             if eh_teste(c["text"]):
-                achados.append({"id": cid, "usuario": quem, "texto": c["text"]})
+                achados.append({"id": cid, "usuario": quem, "texto": c["text"],
+                                "quando": float(c["created_at"]), "reel": reel_atual[0]})
 
     page.on("response", resposta)
     try:
@@ -147,6 +171,7 @@ def comentarios_teste(page, usuario):
         links = page.eval_on_selector_all('a[href*="/reel/"],a[href*="/p/"]',
                                           "e => [...new Set(e.map(a => a.getAttribute('href')))]")
         for l in links[:REELS_OLHADOS]:
+            reel_atual[0] = "https://www.instagram.com" + l
             page.goto("https://www.instagram.com" + l, wait_until="domcontentloaded")
             page.wait_for_timeout(random.randint(3500, 6000))
             # comentários que já vêm embutidos no HTML da página
@@ -200,26 +225,158 @@ def mandar_dm(page, destino):
     page.wait_for_timeout(random.randint(2500, 4000))
 
 
+def carregar_interacoes():
+    try:
+        return json.loads(INTERACOES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"comentarios": {}, "mensagens": {}, "contas": {}}
+
+
+def salvar_interacoes(it):
+    """Grava mesclando com o que está no disco: só as contas desta rodada mudam
+    (se duas rodadas se cruzarem, uma não apaga a outra)."""
+    minhas = set(it.get("_minhas", []))
+    disco = carregar_interacoes()
+    for chave in ("comentarios", "mensagens"):
+        junto = {k: v for k, v in (disco.get(chave) or {}).items() if v.get("conta") not in minhas}
+        junto.update({k: v for k, v in (it.get(chave) or {}).items() if v.get("conta") in minhas})
+        it[chave] = junto
+    contas = disco.get("contas") or {}
+    contas.update({k: v for k, v in (it.get("contas") or {}).items() if k in minhas})
+    it["contas"] = contas
+    it["atualizado"] = time.time()
+    salvar = {k: v for k, v in it.items() if not k.startswith("_")}
+    tmp = INTERACOES.with_suffix(".tmp")
+    tmp.write_text(json.dumps(salvar, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(INTERACOES)
+
+
+def registrar_comentarios(it, conta, achados, ja):
+    """Guarda todo comentário com "teste" (mesmo os já respondidos) pra aba Interações."""
+    reg = it.setdefault("comentarios", {})
+    for c in achados:
+        r = reg.setdefault(c["id"], {"conta": CONTAS[conta], "visto_em": time.time()})
+        r.update({k: c[k] for k in ("usuario", "texto", "quando", "reel") if c.get(k)})
+        if not r.get("status"):
+            r["status"] = "respondido" if c["usuario"] in ja["usuarios"] else "pendente"
+            if r["status"] == "respondido":
+                r["obs"] = "já tinha recebido a DM antes"
+
+
+def marcar_comentario(it, cid, status, obs=""):
+    r = it.setdefault("comentarios", {}).get(cid)
+    if r is not None:
+        r["status"] = status
+        r["obs"] = obs
+        if status == "respondido":
+            r["respondido_em"] = time.time()
+
+
+def ler_direct(page, usuario):
+    """Lê as conversas da DM (caixa principal + pedidos de mensagem) pelo GraphQL que a página carrega.
+    Só lista as conversas: não abre nenhuma, então nada fica marcado como visto."""
+    threads = {}
+
+    def andar(o):
+        if isinstance(o, dict):
+            t = o.get("as_ig_direct_thread")
+            if isinstance(t, dict) and t.get("users") and t.get("viewer"):
+                yield t
+            for v in o.values():
+                yield from andar(v)
+        elif isinstance(o, list):
+            for v in o:
+                yield from andar(v)
+
+    def processar(dados, pasta):
+        for t in andar(dados):
+            if t.get("is_group"):
+                continue
+            msgs = (t.get("slide_messages") or {}).get("edges") or []
+            ult = msgs[0]["node"] if msgs else None
+            if not ult:
+                continue
+            u = t["users"][0]
+            eu = t["viewer"].get("interop_messaging_user_fbid")
+            sf = t.get("system_folder") or t.get("messaging_folder_tag") or ""
+            de_mim = ult.get("sender_fbid") == eu
+            texto = (ult.get("text_body") or ult.get("igd_snippet") or "").strip()
+            if not texto:
+                texto = {"MESSAGE_INLINE_SHARE": "[compartilhou algo]"}.get(ult.get("content_type"), "[mídia]")
+            atual = threads.get(t["id"])
+            if atual and atual["quando"] >= int(ult.get("timestamp_ms") or 0) / 1000:
+                continue
+            lidos = [int(r.get("watermark_timestamp_ms") or 0) for r in t.get("slide_read_receipts") or []
+                     if r.get("participant_fbid") == eu]
+            threads[t["id"]] = {
+                "conta": usuario, "thread": t["id"], "usuario": u.get("username", ""),
+                "nome": u.get("full_name", ""), "foto": u.get("profile_pic_url", ""),
+                "pasta": "pedido" if (pasta == "pedido" or sf in ("PENDING", "SPAM")) else "caixa",
+                "ultima": texto[:300], "de_mim": de_mim,
+                "quando": int(ult.get("timestamp_ms") or 0) / 1000,
+                "nao_lida": bool(t.get("marked_as_unread")) or bool(not de_mim and lidos
+                                                                    and max(lidos) < int(ult.get("timestamp_ms") or 0)),
+            }
+
+    pasta_atual = ["caixa"]
+
+    def resposta(r):
+        if "graphql" not in r.url:
+            return
+        try:
+            processar(r.json(), pasta_atual[0])
+        except Exception:  # noqa: BLE001
+            pass
+
+    page.on("response", resposta)
+    try:
+        for pasta, url in (("caixa", "/direct/inbox/"), ("pedido", "/direct/requests/")):
+            pasta_atual[0] = pasta
+            page.goto("https://www.instagram.com" + url, wait_until="domcontentloaded")
+            page.wait_for_timeout(random.randint(6000, 8000))
+            for txt in page.eval_on_selector_all('script[type="application/json"]', "e => e.map(s => s.textContent)"):
+                if "as_ig_direct_thread" in txt:
+                    try:
+                        processar(json.loads(txt), pasta)
+                    except ValueError:
+                        pass
+            for _ in range(3):  # rola a lista pra carregar mais conversas
+                page.mouse.move(300, 500)
+                page.mouse.wheel(0, 3000)
+                page.wait_for_timeout(random.randint(2000, 3000))
+    finally:
+        page.remove_listener("response", resposta)
+    return list(threads.values())
+
+
 def logado(page):
     page.goto("https://www.instagram.com/", wait_until="domcontentloaded")
     page.wait_for_timeout(3000)
     return "sessionid" in {c["name"] for c in page.context.cookies("https://www.instagram.com")}
 
 
-def rodar_conta(p, conta, seco, estado):
+def rodar_conta(p, conta, seco, estado, it, so_ler=False):
     usuario = CONTAS[conta]
     if not (PERFIS / CONTAS[conta]).exists():
         log(f"{conta}: sem login ainda (rode --login {conta})")
         return
+    it.setdefault("_minhas", []).append(usuario)
     ctx = abrir(p, conta, visivel=False)
     try:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         if not logado(page):
             log(f"{conta}: deslogado, precisa --login {conta}")
+            it.setdefault("contas", {})[usuario] = {"ok": False, "em": time.time(), "erro": "deslogada"}
             return
+        it.setdefault("contas", {})[usuario] = {"ok": True, "em": time.time()}
         ja = estado.setdefault(conta, {"comentarios": [], "usuarios": []})
-        novos = [c for c in comentarios_teste(page, usuario)
+        achados = comentarios_teste(page, usuario)
+        registrar_comentarios(it, conta, achados, ja)
+        salvar_interacoes(it)
+        novos = [c for c in achados
                  if c["id"] not in ja["comentarios"] and c["usuario"] not in ja["usuarios"]]
+        if so_ler:
+            novos = []
         log(f"{conta}: {len(novos)} comentário(s) novo(s) com teste")
         enviados = 0
         for c in novos:
@@ -232,6 +389,7 @@ def rodar_conta(p, conta, seco, estado):
             try:
                 mandar_dm(page, c["usuario"])
                 log(f"  DM enviada pra @{c['usuario']}")
+                marcar_comentario(it, c["id"], "respondido", "DM automática enviada")
                 ja["usuarios"].append(c["usuario"])
                 enviados += 1
             except Exception as e:  # noqa: BLE001
@@ -239,12 +397,31 @@ def rodar_conta(p, conta, seco, estado):
                 falhas = ja.setdefault("falhas", {})
                 falhas[c["id"]] = falhas.get(c["id"], 0) + 1
                 if falhas[c["id"]] < 3:  # tenta de novo nas próximas rodadas
+                    marcar_comentario(it, c["id"], "pendente", f"DM falhou {falhas[c['id']]}x, tenta de novo")
                     salvar_estado(estado)
+                    salvar_interacoes(it)
                     continue
+                marcar_comentario(it, c["id"], "falhou", "DM não foi (3 tentativas)")
             ja["comentarios"].append(c["id"])
             salvar_estado(estado)
+            salvar_interacoes(it)
             if enviados and c is not novos[-1]:
                 time.sleep(random.uniform(*PAUSA_DM))
+        try:
+            conversas = ler_direct(page, usuario)
+            msgs = it.setdefault("mensagens", {})
+            # chave = conta:thread (conversa entre duas contas nossas tem o mesmo id nas duas)
+            atuais = {f"{usuario}:{c['thread']}" for c in conversas}
+            for k in [k for k, v in msgs.items() if v.get("conta") == usuario]:
+                if k not in atuais and conversas:
+                    msgs[k]["sumiu"] = True
+            for c in conversas:
+                msgs[f"{usuario}:{c['thread']}"] = c
+            log(f"{conta}: {len(conversas)} conversa(s) na DM")
+        except Exception as e:  # noqa: BLE001
+            log(f"{conta}: erro lendo DM: {str(e).splitlines()[0]}")
+            it["contas"][usuario] = {"ok": False, "em": time.time(), "erro": "não consegui ler a DM"}
+        salvar_interacoes(it)
     finally:
         ctx.close()
 
@@ -254,6 +431,7 @@ def main():
     ap.add_argument("--login", choices=CONTAS)
     ap.add_argument("--conta", choices=CONTAS)
     ap.add_argument("--seco", action="store_true")
+    ap.add_argument("--ler", action="store_true", help="só atualiza comentários e DMs pro app, não manda nada")
     a = ap.parse_args()
     with sync_playwright() as p:
         if a.login:
@@ -277,12 +455,17 @@ def main():
                 pass
             return
         estado = carregar_estado()
+        it = carregar_interacoes()
         for conta in ([a.conta] if a.conta else list(CONTAS)):
             try:
-                rodar_conta(p, conta, a.seco, estado)
+                rodar_conta(p, conta, a.seco, estado, it, so_ler=a.ler)
             except Exception as e:  # noqa: BLE001
-                log(f"{conta}: erro {e}")
+                log(f"{conta}: erro {str(e).splitlines()[0]}")
+                it.setdefault("_minhas", []).append(CONTAS[conta])
+                it.setdefault("contas", {})[CONTAS[conta]] = {"ok": False, "em": time.time(),
+                                                              "erro": str(e).splitlines()[0][:120]}
         salvar_estado(estado)
+        salvar_interacoes(it)
 
 
 if __name__ == "__main__":

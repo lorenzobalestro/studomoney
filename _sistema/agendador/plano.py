@@ -11,11 +11,11 @@ import json, os, re, sys, datetime, random, subprocess
 
 BASE = str(__import__("pathlib").Path(__file__).resolve().parents[2])
 AQUI = os.path.dirname(os.path.abspath(__file__))
-HORAS = {
-    "juliavallentes": ["08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"],
-    "ceciliatestes": ["08:45", "09:15", "09:45", "10:15", "10:45", "11:15", "11:45", "12:15"],
-    "isarochatestes": ["08:40", "09:10", "09:40", "10:10", "10:40", "11:10", "11:40", "12:10"],
-    "rafalimatestes": ["08:35", "09:05", "09:35", "10:05", "10:35", "11:05", "11:35", "12:05"],
+HORAS = {  # 2h+ entre posts, espalhado no dia (regra de 2026-12-07)
+    "juliavallentes": ["01:20", "05:50", "08:20", "10:50", "13:20", "15:50", "18:50", "21:20"],
+    "ceciliatestes": ["01:55", "06:25", "08:55", "11:25", "13:55", "16:25", "19:25", "21:55"],
+    "isarochatestes": ["00:12", "06:42", "09:12", "11:42", "14:12", "16:42", "19:42", "22:12"],
+    "rafalimatestes": ["00:48", "05:18", "07:48", "10:18", "12:48", "15:18", "18:18", "20:48"],
 }
 
 inicio = datetime.date.fromisoformat(sys.argv[1])

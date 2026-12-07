@@ -9,10 +9,7 @@ from playwright.sync_api import sync_playwright
 import bot_dm
 
 TEXTO = [
-    "Oii amg 💕 que bom que você me chamou!",
-    "Já viu meu site? 👀 provaoculta.com",
-    "Lá você preenche o formulário do seu parceiro(a) em \"Solicitar teste\" e a gente já começa de imediato.",
-    "Tudo 100% sigiloso, ele(a) nunca vai saber que foi você 🤫",
+    "Oii amg, tudo bem? 😊 já viu meu site? provaoculta.com",
 ]
 
 
@@ -36,15 +33,19 @@ def main(conta):
                     f.first.click(force=True)
                     pg.wait_for_timeout(1500)
                 pg.keyboard.press("Escape")
-            corpo = pg.inner_text("body")
-            if "Cumprimentar as pessoas" in corpo and "Editar" in corpo and "Suas automações" in corpo \
-                    and pg.locator("[role=switch]").count():
-                print(conta, "já tem automação:", pg.locator("[role=switch]").first.get_attribute("aria-checked"))
-                return
-            pg.get_by_text(re.compile("^(Criar automação|Create automation)$")).first.click()
-            pg.wait_for_timeout(3000)
-            pg.get_by_role("button", name=re.compile("^(Resposta automática|Auto reply)")).first.click()
-            pg.wait_for_timeout(5000)
+            for _ in range(3):  # fecha camada invisível de boas-vindas
+                f = pg.get_by_role("button", name=re.compile("^(Fechar|Close)$"))
+                if f.count():
+                    f.first.click(force=True)
+                    pg.wait_for_timeout(1000)
+                pg.keyboard.press("Escape")
+            if pg.locator("[role=switch]").count():  # já existe: edita o texto
+                pg.get_by_role("link", name=re.compile("^(Editar|Edit)$")).first.click(force=True)
+            else:
+                pg.get_by_text(re.compile("^(Criar automação|Create automation)$")).first.click()
+                pg.wait_for_timeout(3000)
+                pg.get_by_role("button", name=re.compile("^(Resposta automática|Auto reply)")).first.click()
+            pg.wait_for_timeout(6000)
             caixa = pg.locator("textarea, [role=textbox]").first
             caixa.click()
             pg.keyboard.press("Control+A")
@@ -59,7 +60,13 @@ def main(conta):
                 pg.wait_for_timeout(1500)
             pg.get_by_role("button", name=re.compile("^(Salvar alterações|Save changes)$")).first.click()
             pg.wait_for_timeout(8000)
-            pg.goto(pg.url.split("&automation_template")[0] if "automation_template" in pg.url else pg.url)
+            pg.goto("https://business.facebook.com/latest/inbox/automated_responses")
+            pg.wait_for_timeout(9000)
+            pg.keyboard.press("Escape")
+            pg.get_by_role("link", name=re.compile("^(Editar|Edit)$")).first.click(force=True)
+            pg.wait_for_timeout(6000)
+            print(conta, "texto salvo:", pg.locator("textarea, [role=textbox]").first.inner_text()[:90])
+            pg.goto("https://business.facebook.com/latest/inbox/automated_responses")
             pg.wait_for_timeout(9000)
             s = pg.locator("[role=switch]")
             print(conta, "automações:", s.count(), "ativa:", s.first.get_attribute("aria-checked") if s.count() else None)

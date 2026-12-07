@@ -35,9 +35,13 @@ function criarJanela() {
   janela = new BrowserWindow({
     width: 1440, height: 920, minWidth: 1100, minHeight: 700, frame: false, show: false,
     backgroundColor: "#0a0d14", icon: path.join(ESTUDIO, "icone.ico"), title: "FIDE Stu",
-    webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false, webviewTag: true },
   });
   janela.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  // aba Modelos: links do Pinterest que abririam janela nova abrem dentro do próprio webview
+  janela.webContents.on("did-attach-webview", (_, wc) => {
+    wc.setWindowOpenHandler(({ url }) => { if (/pinterest\./.test(url)) wc.loadURL(url); else shell.openExternal(url); return { action: "deny" }; });
+  });
   splashMsg("Carregando seus vídeos…");
   janela.loadURL(URL);
   // mostra quando a interface avisar que desenhou a primeira tela (ou em 12 s, no máximo)

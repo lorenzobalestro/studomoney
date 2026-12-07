@@ -154,6 +154,9 @@ const MENU = [
   ["lote", "Criar em lote", "camadas"],
   ["fila", "Fila", "fila", () => S.estado ? S.estado.stats.rodando + S.estado.stats.na_fila || "" : ""],
   ["contas", "Contas", "perfil"],
+  ["interacoes", "Interações", "conversa", () => { const n = S.estado?.stats.interacoes; return n ? `<b class="novo" title="${n} conversa(s) esperando resposta">${n}</b>` : ""; }],
+  ["modelos", "Modelos", "imagem"],
+  ["ugc", "UGC · Atendente", "olho", () => { const n = (U.d?.projetos || []).filter(x => x.status === "aprovado").length; return n || ""; }],
   ["Biblioteca"],
   ["prontos", "Vídeos prontos", "filme", () => S.estado?.stats.videos ?? ""],
   ["separar", "Para postar", "baixar", () => S.estado?.stats.separados || ""],
@@ -190,6 +193,7 @@ async function ir(rota) {
   const pl = $("#player"); if (pl) pl.pause(); tocando = null;
   if (legsSujas) salvarLegs(true);
   S.rota = rota; S.q = ""; $("#busca").value = "";
+  const md = rota === "modelos"; $("#modelos").hidden = !md; $("#tela").hidden = md;
   location.hash = rota;
   $("#migalha").textContent = TITULOS[rota] || "";
   menu();
@@ -844,6 +848,33 @@ function abrirAgendado(i) {
 
 // ----- conversas -----
 // ----- contas: cada uma abre o Instagram num Chrome só dela (login separado) -----
+// ----- modelos: Pinterest dentro do app (login fica salvo na sessão persist:pinterest) -----
+TELAS.modelos = async () => {
+  $("#tela").innerHTML = "";
+  if ($("#mdWeb wv, #mdWeb webview")) return;
+  if (!window.estudio && !navigator.userAgent.includes("Electron")) {
+    $("#mdWeb").innerHTML = `<div class="vazio" style="padding:40px">O Pinterest só aparece aqui dentro abrindo pelo app FIDE Stu. <a href="https://br.pinterest.com" target="_blank">Abrir no navegador</a></div>`; return;
+  }
+  const w = document.createElement("webview");
+  w.setAttribute("partition", "persist:pinterest");
+  w.setAttribute("allowpopups", "");
+  w.setAttribute("useragent", navigator.userAgent.replace(/\s*Electron\/\S+/, "").replace(/\s*fide-stu\/\S+/i, ""));
+  w.src = "https://br.pinterest.com/";
+  $("#mdWeb").appendChild(w);
+};
+function mdW() { return $("#mdWeb webview"); }
+function mdBuscar() {
+  const q = $("#mdQ").value.trim(); if (!q || !mdW()) return;
+  mdW().loadURL("https://br.pinterest.com/search/pins/?q=" + encodeURIComponent(q));
+}
+function mdNav(a) {
+  const w = mdW(); if (!w) return;
+  if (a === "voltar" && w.canGoBack()) w.goBack();
+  if (a === "avancar" && w.canGoForward()) w.goForward();
+  if (a === "recarregar") w.reload();
+  if (a === "inicio") w.loadURL("https://br.pinterest.com/");
+}
+
 TELAS.contas = async () => {
   const cs = filtra(await api("/api/contas"), c => c.conta);
   const cores = ["#3b82f6", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b"];
@@ -872,6 +903,74 @@ TELAS.contas = async () => {
     </div>`).join("")}</div>
   ${cs.length ? "" : `<div class="vazio">${ic("perfil")}Nenhuma conta. Crie um perfil para cada conta.</div>`}`;
 };
+// ----- interações: comentários "teste" + mensagens da DM, todas as contas juntas (bot_dm/interacoes.json) -----
+const IT = { d: null, aba: "comentarios", st: "", conta: "", perfil: "" };
+const IT_CORES = ["#3b82f6", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b", "#22c55e", "#ef4444", "#eab308"];
+const itCor = c => IT_CORES[[...String(c)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % IT_CORES.length];
+const itAv = u => `<div class="it-av" style="--c:${itCor(u)}">${esc((u || "?")[0].toUpperCase())}</div>`;
+const itData = t => t ? new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const IT_CST = { respondido: ["bom", "ok", "DM enviada"], pendente: ["amar", "relogio", "Na fila do bot"], falhou: ["ruim", "x", "DM falhou"] };
+TELAS.interacoes = async (so) => {
+  if (!so) IT.d = await api("/api/interacoes");
+  const d = IT.d;
+  // mostra só uma conta: a do perfil em uso; clicar no nome de outra troca só aqui (não troca o perfil)
+  const ativo = S.estado?.perfil?.nome || "";
+  if (IT.perfil !== ativo) { IT.perfil = ativo; IT.conta = ativo; IT.st = ""; }
+  const contas = (S.estado?.perfis || []).map(p => p.nome);
+  [...d.comentarios, ...d.mensagens].forEach(x => { if (!contas.includes(x.conta)) contas.push(x.conta); });
+  if (!contas.includes(IT.conta)) IT.conta = contas[0] || "";
+  const daConta = l => l.filter(x => x.conta === IT.conta);
+  const esperando = c => d.mensagens.filter(m => m.conta === c && !m.de_mim).length;
+  const coms = daConta(d.comentarios), msgs = daConta(d.mensagens);
+  const stC = c => c.status || "pendente";
+  const stM = m => m.de_mim ? "respondido" : "aguardando";
+  let lista;
+  if (IT.aba === "comentarios") {
+    lista = filtra(coms.filter(c => !IT.st || stC(c) === IT.st), c => c.usuario + c.texto + c.conta);
+  } else {
+    lista = filtra(msgs.filter(m => !IT.st || stM(m) === IT.st), m => m.usuario + m.nome + m.ultima + m.conta);
+  }
+  const linhaC = c => {
+    const [cls, ico, txt] = IT_CST[stC(c)] || ["", "info", stC(c)];
+    const dm = c.dm ? (c.dm.de_mim ? `<span class="etiq cinza" title="Última msg da DM é sua">DM: você falou por último</span>`
+                                   : `<span class="etiq azul" title="${esc(c.dm.ultima)}">${ic("conversa")}Respondeu na DM</span>`) : "";
+    return `<div class="linha it-linha">${itAv(c.usuario)}
+      <div class="meio"><b><a class="it-u" onclick="itPerfil(${js(c.usuario)})">@${esc(c.usuario)}</a> <span class="it-em">comentou</span></b>
+        <small>“${esc(c.texto)}” · ${itData(c.quando || c.visto_em)}${c.obs ? ` · ${esc(c.obs)}` : ""}</small></div>
+      ${dm}<span class="etiq ${cls}">${ic(ico)}${txt}</span>
+      ${c.reel ? `<button class="btn fant mini-btn" title="Abrir o reel" onclick="itLink(${js(c.reel)})">${ic("filme")}</button>` : ""}
+      <button class="btn fant mini-btn" title="Abrir a DM de @${esc(c.conta)}" onclick="abrirConta(${js(c.conta)},'dm')">${ic("conversa")}</button></div>`;
+  };
+  const linhaM = m => `<div class="linha it-linha${m.nao_lida ? " it-nova" : ""}">${itAv(m.usuario)}
+      <div class="meio"><b><a class="it-u" onclick="itPerfil(${js(m.usuario)})">@${esc(m.usuario)}</a>${m.nome ? ` <span class="it-em">${esc(m.nome)}</span>` : ""}${m.pasta === "pedido" ? ` <span class="etiq cinza">Pedido de mensagem</span>` : ""}</b>
+        <small>${m.de_mim ? "<i>Você:</i> " : ""}${esc(m.ultima)} · ${itData(m.quando)}</small></div>
+      ${m.nao_lida ? `<span class="etiq azul">Não lida</span>` : ""}
+      <span class="etiq ${m.de_mim ? "bom" : "amar"}">${ic(m.de_mim ? "ok" : "relogio")}${m.de_mim ? "Respondida" : "Esperando resposta"}</span>
+      <button class="btn fant mini-btn" title="Abrir a DM de @${esc(m.conta)}" onclick="abrirConta(${js(m.conta)},'dm')">${ic("conversa")}</button></div>`;
+  const nC = s => coms.filter(c => stC(c) === s).length, nM = s => msgs.filter(m => stM(m) === s).length;
+  const filtrosSt = IT.aba === "comentarios"
+    ? [["respondido", "DM enviada", nC("respondido")], ["pendente", "Na fila do bot", nC("pendente")], ["falhou", "DM falhou", nC("falhou")]]
+    : [["aguardando", "Esperando resposta", nM("aguardando")], ["respondido", "Respondidas", nM("respondido")]];
+  const errosConta = Object.entries(d.contas || {}).filter(([c, v]) => !v.ok && c === IT.conta);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Interações</h1><p>Quem comentou “teste” e quem mandou mensagem em cada conta. Clique no nome de outra conta pra ver a dela. O bot atualiza sozinho a cada 15 min${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
+    <div class="acoes"><button class="btn" onclick="TELAS.interacoes()">${ic("refazer")}Atualizar</button></div></div>
+  <div class="it-contas">${contas.map(c => `<button class="${IT.conta === c ? "on" : ""}" onclick="IT.conta=${js(c)};IT.st='';redesenhar()">
+    ${itAv(c)}<span>@${esc(c)}${c === ativo ? `<small>perfil em uso</small>` : ""}</span>${esperando(c) ? `<b class="novo" title="${esperando(c)} esperando resposta">${esperando(c)}</b>` : ""}</button>`).join("")}</div>
+  ${errosConta.length ? `<div class="it-aviso">${ic("info")}${errosConta.map(([c, v]) => `@${esc(c)}: ${esc(v.erro || "erro")}`).join(" · ")}</div>` : ""}
+  <div class="it-abas">
+    <button class="${IT.aba === "comentarios" ? "on" : ""}" onclick="IT.aba='comentarios';IT.st='';redesenhar()">${ic("texto")}Comentaram “teste”<span class="n">${coms.length}</span></button>
+    <button class="${IT.aba === "mensagens" ? "on" : ""}" onclick="IT.aba='mensagens';IT.st='';redesenhar()">${ic("conversa")}Mandaram mensagem<span class="n">${msgs.length}</span>${nM("aguardando") ? `<b class="novo">${nM("aguardando")}</b>` : ""}</button>
+  </div>
+  <div class="filtros">
+    ${filtrosSt.map(([s, t, n]) => `<span class="chip ${IT.st === s ? "on" : ""}" onclick="IT.st=IT.st===${js(s)}?'':${js(s)};redesenhar()">${t}<span class="n">${n}</span></span>`).join("")}
+  </div>
+  <div class="card">${lista.map(IT.aba === "comentarios" ? linhaC : linhaM).join("") ||
+    `<div class="vazio">${ic("conversa")}${IT.aba === "comentarios" ? `Ninguém comentou “teste” em @${esc(IT.conta)} ainda (ou nada com esse filtro).` : `Nenhuma mensagem em @${esc(IT.conta)} (ou nada com esse filtro).`}</div>`}</div>`;
+};
+function itLink(u) { window.open(u, "_blank"); }
+function itPerfil(u) { window.open("https://www.instagram.com/" + encodeURIComponent(u) + "/", "_blank"); }
+
 async function abrirConta(conta, onde) {
   if (await tentar(() => api("/api/contas/abrir", { conta, onde }))) aviso(`Abrindo @${conta} no Chrome…`, "ok", 2500);
 }
@@ -1509,7 +1608,7 @@ async function atualizarCiclo() {
 
 // ---------- atualizar a tela ----------
 // Muda sozinho quando algo muda por fora (Claude, automações, outro perfil); o botão Atualizar e o F5 forçam.
-const TELAS_AUTO = ["painel", "prontos", "separar", "postados", "agendados", "conversas", "capas", "musicas", "biblioteca"];
+const TELAS_AUTO = ["painel", "prontos", "separar", "postados", "agendados", "interacoes", "conversas", "capas", "musicas", "biblioteca"];
 let dadosAntes = "";
 function assinDados() {
   const e = S.estado, st = e.stats;
@@ -1589,3 +1688,107 @@ $("#busca").oninput = e => { S.q = e.target.value; if (!["painel", "fila", "conf
   if (sessionStorage.chatAberto || localStorage.chatAberto) { sessionStorage.chatAberto = ""; chatMostrar(true); }
   ajustarEspaco();
 })();
+
+
+// ----- UGC: vídeos da "atendente" feita no Muse. Cada projeto tem chat próprio com o Claude -----
+const U = { d: null, id: null, poll: null };
+const UGC_ST = { roteiro: ["Roteiro", "cinza"], gerar: ["Gerar no Muse", "azul"], revisar: ["Revisar vídeo", "amarelo"], aprovado: ["Aprovado", "verde"], agendado: ["Agendado", "verde"] };
+async function ugcCarregar() { U.d = await api("/api/ugc"); if (!U.id && U.d.projetos.length) U.id = U.d.projetos[0].id; }
+TELAS.ugc = async () => { await ugcCarregar(); ugcDesenhar(); ugcVigia(); };
+function ugcProj() { return (U.d?.projetos || []).find(x => x.id === U.id); }
+function ugcDesenhar() {
+  const d = U.d, pr = ugcProj();
+  const contas = (S.estado?.perfis || []).map(x => x.nome);
+  const roda = d.ocupado && pr && d.ocupado_id === pr.id;
+  const ordem = ["roteiro", "gerar", "revisar", "aprovado"];
+  const at = pr ? Math.max(0, ordem.indexOf(pr.status === "agendado" ? "aprovado" : pr.status)) : 0;
+  const passo = (n, t, sub, corpo) => `<section class="ug-passo ${n - 1 < at ? "feito" : n - 1 === at ? "agora" : ""}">
+      <header><span class="ug-n">${n - 1 < at ? ic("check") : n}</span><div><b>${t}</b><small>${sub}</small></div></header>
+      <div class="ug-corpo">${corpo}</div></section>`;
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>UGC · Atendente</h1><p>Fale a ideia, o Claude escreve. Você gera no Muse, sobe e aprova.</p></div>
+    <div class="acoes"><button class="btn" onclick="ugcAtendente()">${ic("olho")}Atendente</button>
+      <button class="btn pri" onclick="ugcNovo()">${ic("mais")}Novo vídeo</button></div></div>
+  ${!pr ? `<div class="card ug-vazio">${ic("olho")}<b>Nenhum vídeo ainda</b><p>Clique em <b>Novo vídeo</b> e conte a ideia pro Claude.</p></div>` : `
+  <div class="ug-topo">
+    <select class="ug-sel" onchange="U.id=this.value;ugcDesenhar()">${d.projetos.map(x => `<option value="${esc(x.id)}" ${x.id === U.id ? "selected" : ""}>${esc(x.titulo)} · ${UGC_ST[x.status]?.[0] || x.status}</option>`).join("")}</select>
+    <button class="btn fant peq" onclick="ugcRenomear()">Renomear</button>
+    <button class="btn fant peq perigo" onclick="ugcApagar()">${ic("lixo")}Apagar</button>
+  </div>
+  <div class="ug-grade">
+    <div class="card ug-chat">
+      <div class="ug-chat-tit">${ic("conversa")}<b>Conversa com o Claude</b>${roda ? `<span class="ug-pensa">pensando…</span>` : ""}</div>
+      <div class="ug-msgs" id="ugcMsgs">${pr.msgs.map(m => `<div class="ug-m ${m.quem}">${esc(m.texto).replace(/\n/g, "<br>")}</div>`).join("") || `<div class="ug-dica">Diga o que quer no vídeo, do seu jeito.<br><i>Ex.: "ela avisando que os testes voltaram e pra chamar no direct"</i></div>`}
+        ${roda ? `<div class="ug-m claude escrevendo">${esc(d.texto || "…").replace(/\n/g, "<br>")}</div>` : ""}</div>
+      <div class="ug-env"><textarea id="ugcTxt" rows="1" placeholder="Escreva aqui…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ugcEnviar()}"></textarea>
+        ${roda ? `<button class="btn" onclick="api('/api/ugc/parar',{})">Parar</button>` : `<button class="btn pri" onclick="ugcEnviar()">Enviar</button>`}</div>
+    </div>
+    <div class="ug-passos">
+      ${passo(1, "Roteiro", "O que ela fala", pr.roteiro ? `<p class="ug-fala">“${esc(pr.roteiro)}”</p>` : `<p class="ug-falta">O Claude preenche quando vocês fecharem a ideia.</p>`)}
+      ${passo(2, "Gerar no Muse", "Copie o prompt e cole lá", pr.prompt_muse ? `<div class="ug-acoes">
+          <button class="btn pri" onclick="ugcMuse()">${ic("tela")}Copiar e abrir Muse</button>
+          <select id="ugcContaMuse" class="ug-mini" title="Abrir no Chrome de">${contas.map(c => `<option>${esc(c)}</option>`).join("")}</select></div>
+          <details><summary>Ver prompt</summary><p class="ug-prompt">${esc(pr.prompt_muse)}</p></details>` : `<p class="ug-falta">Aparece aqui quando o roteiro estiver pronto.</p>`)}
+      ${passo(3, "Vídeo", "Suba o vídeo que o Muse gerou", `${pr.video ? `<video src="${media(pr.video)}" controls playsinline class="ug-video"></video>` : ""}
+          <label class="btn ${!pr.video && at === 1 ? "pri" : ""} ug-subir">${ic("mais")}${pr.video ? "Trocar vídeo" : "Subir vídeo"}<input type="file" accept="video/*" hidden onchange="ugcSubir(this.files[0])"></label>`)}
+      ${passo(4, "Postar", pr.status === "aprovado" || pr.status === "agendado" ? "Aprovado" : "Onde e quando", `
+          <div class="ug-chips">${contas.map(c => `<button class="ug-chip ${pr.contas?.includes(c) ? "on" : ""}" onclick="ugcConta(${js(c)},${!pr.contas?.includes(c)})">@${esc(c)}</button>`).join("")}</div>
+          <div class="ug-quando"><input type="date" value="${esc(pr.data)}" onchange="ugcSalvar({data:this.value})"><input type="time" value="${esc(pr.hora)}" onchange="ugcSalvar({hora:this.value})"></div>
+          ${pr.status === "aprovado" || pr.status === "agendado" ? `<div class="ug-ok">${ic("check")}Aprovado</div>` : `<button class="btn ${pr.video ? "pri" : ""} ug-largo" onclick="ugcAprovar()">${ic("check")}Aprovar</button>`}`)}
+    </div>
+  </div>`}`;
+  const ms = $("#ugcMsgs"); if (ms) ms.scrollTop = ms.scrollHeight;
+}
+function ugcAtendente() {
+  modal(`<div class="modal simples" style="width:560px"><div class="ug-acoes" style="justify-content:space-between"><h2 style="margin:0">A atendente</h2><button class="btn fant peq" onclick="fecharModal()">${ic("x")}</button></div>
+    <p class="ug-falta">Descrição fixa dela. Vai junto em todo prompt pra ser sempre a mesma pessoa.</p>
+    <textarea id="ugcModelo" class="ug-modelo" rows="9">${esc(U.d.modelo || "")}</textarea>
+    <div class="ug-acoes" style="justify-content:flex-end"><button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn pri" onclick="ugcSalvar({modelo:$('#ugcModelo').value,id:''}).then(()=>{fecharModal();aviso('Atendente salva','ok',2000)})">Salvar</button></div></div>`);
+}
+async function ugcRenomear() {
+  const t = prompt("Nome do vídeo", ugcProj()?.titulo || ""); if (!t) return;
+  await ugcSalvar({ titulo: t }); ugcDesenhar();
+}
+function ugcVigia() {
+  clearInterval(U.poll);
+  U.poll = setInterval(async () => {
+    if (S.rota !== "ugc") return clearInterval(U.poll);
+    const foco = document.activeElement; if (foco && /TEXTAREA|INPUT|SELECT/.test(foco.tagName) && foco.id !== "ugcTxt") return;
+    const antes = JSON.stringify(U.d); const txt = $("#ugcTxt")?.value || "";
+    await ugcCarregar();
+    if (JSON.stringify(U.d) !== antes) { ugcDesenhar(); if ($("#ugcTxt")) { $("#ugcTxt").value = txt; if (foco?.id === "ugcTxt") $("#ugcTxt").focus(); } }
+  }, 2000);
+}
+async function ugcNovo() { const r = await tentar(() => api("/api/ugc/novo", {})); if (r) { U.id = r.id; await ugcCarregar(); ugcDesenhar(); } }
+async function ugcSalvar(campos) { await tentar(() => api("/api/ugc/salvar", { id: U.id, ...campos })); await ugcCarregar(); }
+async function ugcEnviar() {
+  const t = $("#ugcTxt").value.trim(); if (!t) return;
+  if (await tentar(() => api("/api/ugc/chat", { id: U.id, msg: t }))) { $("#ugcTxt").value = ""; await ugcCarregar(); ugcDesenhar(); }
+}
+async function ugcConta(c, on) {
+  const pr = ugcProj(); const l = new Set(pr.contas || []); on ? l.add(c) : l.delete(c);
+  await ugcSalvar({ contas: [...l] }); ugcDesenhar();
+}
+async function ugcCopiar() {
+  const t = ugcProj()?.prompt_muse || ""; if (!t) return aviso("O prompt ainda está vazio", "alerta");
+  const modelo = U.d.modelo ? `A atendente: ${U.d.modelo}\n\n` : "";
+  await navigator.clipboard.writeText(modelo + t); aviso("Prompt copiado. Cole no Muse.", "ok", 2500);
+}
+async function ugcMuse() {
+  await ugcCopiar().catch(() => {});
+  const conta = $("#ugcContaMuse").value;
+  if (await tentar(() => api("/api/contas/abrir", { conta, onde: "muse" }))) aviso(`Abrindo o Muse (meta.ai) no Chrome de @${conta}…`, "ok", 3000);
+}
+async function ugcSubir(f) {
+  if (!f) return;
+  if (f.size > 200 * 1024 * 1024) return aviso("Vídeo grande demais (máx. 200 MB)", "erro");
+  aviso("Subindo o vídeo…", "", 2500);
+  const b64 = await new Promise((ok, er) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = er; r.readAsDataURL(f); });
+  if (await tentar(() => api("/api/ugc/video", { id: U.id, nome: f.name, b64 }), "Vídeo salvo")) { await ugcCarregar(); ugcDesenhar(); }
+}
+async function ugcAprovar() { if (await tentar(() => api("/api/ugc/aprovar", { id: U.id }), "Aprovado! Fica na fila para agendar.")) { await ugcCarregar(); ugcDesenhar(); menu(); } }
+async function ugcApagar() {
+  if (!confirm("Apagar este vídeo da atendente?")) return;
+  if (await tentar(() => api("/api/ugc/apagar", { id: U.id }))) { U.id = null; await ugcCarregar(); ugcDesenhar(); }
+}

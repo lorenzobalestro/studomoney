@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chat  # noqa: E402
 import celular  # noqa: E402
+import ugc  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 SIS = AQUI.parent
@@ -345,6 +346,42 @@ def lista_contas():
     return out
 
 
+def _bot_usando(d):
+    """Chrome desse perfil aberto por automação (Playwright)? Aí uma janela nova abriria escondida dentro dele."""
+    try:
+        import psutil
+    except ImportError:
+        return False
+    alvo = str(d).lower()
+    for pr in psutil.process_iter(["name", "cmdline"]):
+        try:
+            if (pr.info["name"] or "").lower() != "chrome.exe":
+                continue
+            l = " ".join(pr.info["cmdline"] or []).lower()
+            if alvo in l and "--remote-debugging" in l and "--type=" not in l:
+                return True
+        except (psutil.Error, TypeError):
+            continue
+    return False
+
+
+def _janela_na_tela(d):
+    """Se o perfil guardou a janela fora da tela (bot roda escondido em -2400), traz de volta.
+    Só mexe com o Chrome desse perfil fechado (aberto, ele regrava o arquivo)."""
+    f = d / "Default" / "Preferences"
+    if not f.exists() or (d / "lockfile").exists():
+        return
+    try:
+        pr = json.loads(f.read_text(encoding="utf-8"))
+        wp = pr.get("browser", {}).get("window_placement") or {}
+        if wp.get("left", 0) < 0 or wp.get("top", 0) < 0:
+            wp.update({"left": 60, "top": 30, "right": 1360, "bottom": 980, "maximized": False})
+            pr["browser"]["window_placement"] = wp
+            f.write_text(json.dumps(pr, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        pass
+
+
 def abrir_conta(conta, onde="perfil"):
     if not CHROME_EXE:
         raise RuntimeError("Não achei o Google Chrome instalado")
@@ -353,8 +390,15 @@ def abrir_conta(conta, onde="perfil"):
     d = _dir_conta(conta)
     d.mkdir(parents=True, exist_ok=True)
     url = {"perfil": f"https://www.instagram.com/{conta}/", "dm": "https://www.instagram.com/direct/inbox/",
-           "business": "https://business.facebook.com/latest/content_calendar"}.get(onde, f"https://www.instagram.com/{conta}/")
+           "business": "https://business.facebook.com/latest/content_calendar",
+           "muse": "https://www.meta.ai/"}.get(onde, f"https://www.instagram.com/{conta}/")
+    if _bot_usando(d):
+        raise RuntimeError(f"O robô está usando @{conta} agora (lendo comentários/DM ou agendando). "
+                           "Espera 1 ou 2 minutos e clica de novo.")
+    _janela_na_tela(d)
+    # posição explícita: o bot abre esse mesmo perfil escondido fora da tela e o Chrome guardaria essa posição
     subprocess.Popen([str(CHROME_EXE), f"--user-data-dir={d}", "--no-first-run", "--no-default-browser-check",
+                      "--window-position=60,30", "--window-size=1300,950",
                       "--new-window", url], creationflags=SEM_JANELA)
     atividade("voce", f"Abriu @{conta} no Chrome")
     return {"ok": True}
@@ -649,6 +693,43 @@ def lista_automacoes():
         return {"tarefas": [], "erro_leitura": True}
     ts = d.get("tarefas") if isinstance(d, dict) else None
     return {"tarefas": [t for t in ts or [] if isinstance(t, dict)]}
+
+
+INTERACOES = SIS / "bot_dm" / "interacoes.json"
+
+
+def lista_interacoes():
+    """Comentários com "teste" e conversas da DM de todas as contas juntas (aba Interações).
+    O bot_dm escreve o arquivo a cada rodada (tarefa de 15 em 15 min)."""
+    try:
+        d = json.loads(INTERACOES.read_text(encoding="utf-8")) if INTERACOES.exists() else {}
+    except (json.JSONDecodeError, OSError):
+        d = {}
+    nossas = {pf["nome"] for pf in dados["perfis"]} | set(d.get("contas") or {})
+    msgs = [m for m in (d.get("mensagens") or {}).values()
+            if isinstance(m, dict) and not m.get("sumiu") and m.get("usuario") not in nossas]  # conversa entre contas nossas = teste
+    msgs.sort(key=lambda m: m.get("quando") or 0, reverse=True)
+    na_dm = {(m.get("conta"), m.get("usuario")): m for m in msgs}
+    coms = []
+    for cid, c in (d.get("comentarios") or {}).items():
+        if not isinstance(c, dict):
+            continue
+        m = na_dm.get((c.get("conta"), c.get("usuario")))
+        coms.append({**c, "id": cid, "dm": {k: m.get(k) for k in ("de_mim", "ultima", "quando")} if m else None})
+    coms.sort(key=lambda c: c.get("quando") or c.get("visto_em") or 0, reverse=True)
+    return {"atualizado": d.get("atualizado") or 0, "contas": d.get("contas") or {},
+            "comentarios": coms, "mensagens": msgs}
+
+
+def interacoes_pendentes():
+    try:
+        d = json.loads(INTERACOES.read_text(encoding="utf-8")) if INTERACOES.exists() else {}
+        nossas = {pf["nome"] for pf in dados["perfis"]} | set(d.get("contas") or {})
+        return sum(1 for m in (d.get("mensagens") or {}).values()
+                   if not m.get("de_mim") and not m.get("sumiu") and m.get("usuario") not in nossas
+                   and m.get("conta") == perfil()["nome"])  # badge do menu = só o perfil em uso
+    except (json.JSONDecodeError, OSError, AttributeError):
+        return 0
 
 
 def lista_agendados(com_video=True):
@@ -987,6 +1068,7 @@ def estado():
             "conversas_total": len(convs), "musicas": len(lista_musicas()),
             "rodando": sum(1 for t in fila if t["status"] == "rodando"),
             "na_fila": sum(1 for t in fila if t["status"] == "fila"),
+            "interacoes": interacoes_pendentes(),
             "aprovar": len(list(PARA_APROVAR.glob("*.mp4"))) if PARA_APROVAR.exists() else 0,
         },
     }
@@ -1064,7 +1146,8 @@ class H(BaseHTTPRequestHandler):
                      "/api/musicas": lista_musicas, "/api/videos": lista_videos, "/api/postados": lambda: [v for pf in dados["perfis"] for v in lista_videos(True, pf)], "/api/legendas": legendas,
                      "/api/biblioteca": lista_biblioteca, "/api/chat": chat.ver, "/api/agendados": lista_agendados,
                      "/api/automacoes": lista_automacoes, "/api/aprovar": lista_aprovar, "/api/contas": lista_contas,
-                     "/api/chat/conta": chat.conta, "/api/celular": celular.estado}
+                     "/api/chat/conta": chat.conta, "/api/celular": celular.estado,
+                     "/api/ugc": ugc.ver, "/api/interacoes": lista_interacoes}
             if caminho_url in rotas:
                 return self._json(rotas[caminho_url]())
             self._json({"erro": "não achei"}, 404)
@@ -1259,6 +1342,20 @@ class H(BaseHTTPRequestHandler):
                     if pr:
                         pr.kill()
             return None
+        if u == "/api/ugc/novo":
+            return ugc.novo(p.get("titulo", ""))
+        if u == "/api/ugc/salvar":
+            return ugc.salvar(p)
+        if u == "/api/ugc/apagar":
+            return ugc.apagar(p.get("id"))
+        if u == "/api/ugc/chat":
+            return ugc.enviar(p.get("id"), p.get("msg"))
+        if u == "/api/ugc/parar":
+            return ugc.parar()
+        if u == "/api/ugc/video":
+            return ugc.subir_video(p.get("id"), p.get("nome"), p.get("b64", ""))
+        if u == "/api/ugc/aprovar":
+            return ugc.aprovar(p.get("id"))
         if u == "/api/chat":
             return chat.enviar(p.get("msg"))
         if u == "/api/chat/parar":
@@ -1344,4 +1441,4 @@ def reiniciar(srv, argv):
 
 
 def ocupado():
-    return chat.ocupado() or any(t["status"] in ("fila", "rodando") for t in fila)
+    return chat.ocupado() or ugc.ocupado() or any(t["status"] in ("fila", "rodando") for t in fila)

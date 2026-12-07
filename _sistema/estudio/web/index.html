@@ -50,6 +50,16 @@
     <div class="reconectando" id="reconectando"><span class="rc-gira"></span>Reconectando ao estúdio… suas ações continuam assim que voltar.</div>
     <div class="alerta-auto" id="alertaAuto"></div>
     <div class="conteudo" id="tela"></div>
+    <div class="modelos" id="modelos" hidden>
+      <div class="md-barra">
+        <button class="md-bt" title="Voltar" onclick="mdNav('voltar')">&#8592;</button>
+        <button class="md-bt" title="Avançar" onclick="mdNav('avancar')">&#8594;</button>
+        <button class="md-bt" title="Recarregar" onclick="mdNav('recarregar')">&#8635;</button>
+        <button class="md-bt" title="Início do Pinterest" onclick="mdNav('inicio')">&#8962;</button>
+        <form class="md-busca" onsubmit="event.preventDefault();mdBuscar()"><input id="mdQ" placeholder="Pesquisar no Pinterest… (ex: garota estética, selfie espelho)"><button class="md-bt md-ir">Pesquisar</button></form>
+      </div>
+      <div class="md-web" id="mdWeb"></div>
+    </div>
   </main>
 </div>
 <div class="fundo" id="fundo" onclick="if(event.target===this)fecharModal()"><div id="modal"></div></div>
