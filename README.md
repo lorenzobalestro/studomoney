@@ -44,6 +44,8 @@ Você está instalando este projeto no PC (Windows) de um parceiro do autor. Fa�
 5. **Bot de DM** (opcional): responde quem comenta "teste" com uma DM.
    - Edite em `_sistema/bot_dm/bot_dm.py` o dicionário `CONTAS` (apelido → @ do Instagram) com as contas **do usuário** e a lista `MENSAGEM` (texto da DM). Os apelidos são os nomes das contas criadas na aba Contas.
    - Teste sem enviar nada: `python _sistema/bot_dm/bot_dm.py --seco`.
+   - Só ler comentários e DMs (sem mandar nada) e preencher a aba **Interações** do app: `python _sistema/bot_dm/bot_dm.py --ler`.
+   - A aba **Interações** mostra, por conta, quem comentou "teste" e quem mandou mensagem (respondido ou não). Ela lê `_sistema/bot_dm/interacoes.json`, que o bot grava a cada rodada.
    - Deixe rodando sozinho a cada 15 minutos:
      ```powershell
      powershell -ExecutionPolicy Bypass -File .\_sistema\bot_dm\agendar_tarefa.ps1

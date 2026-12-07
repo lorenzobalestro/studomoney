@@ -28,7 +28,7 @@ $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:Pro
 if (-not $chrome) { Winget "Google.Chrome" $null }   # contas do Instagram e bot de DM
 
 Passo "Bibliotecas do Python"
-python -m pip install --quiet --upgrade pillow numpy playwright
+python -m pip install --quiet --upgrade pillow numpy playwright psutil
 
 # 2) Claude Code (o chat do app usa ele)
 Passo "Claude Code"
