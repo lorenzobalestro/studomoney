@@ -18,7 +18,7 @@ CONTEXTO = AQUI / "chat_contexto.md"
 SEM_JANELA = 0x08000000 if os.name == "nt" else 0
 
 trava = threading.Lock()
-estado = {"sessao": None, "msgs": []}
+estado = {"sessao": None, "msgs": [], "id": None, "antigas": []}
 vivo = {"proc": None, "passos": [], "texto": "", "inicio": 0.0}
 
 
@@ -94,7 +94,46 @@ def sair():
 def ver():
     with trava:
         return {"msgs": estado["msgs"][-200:], "ocupado": ocupado(), "passos": vivo["passos"][-12:],
-                "texto": vivo["texto"], "inicio": vivo["inicio"]}
+                "texto": vivo["texto"], "inicio": vivo["inicio"], "id": estado.get("id"),
+                "antigas": [{"id": c["id"], "titulo": c["titulo"], "t": c["t"], "n": len(c["msgs"])} for c in estado.get("antigas", [])]}
+
+
+def _titulo(msgs):
+    for m in msgs:
+        if m.get("quem") == "voce":
+            t = " ".join(m["texto"].split())
+            return t[:60] + ("…" if len(t) > 60 else "")
+    return "Conversa"
+
+
+def _guardar_atual():
+    """Põe a conversa atual (se tiver mensagens) no histórico, no topo."""
+    if not estado["msgs"]:
+        return
+    cid = estado.get("id") or str(int(time.time() * 1000))
+    antigas = [c for c in estado.setdefault("antigas", []) if c["id"] != cid]
+    antigas.insert(0, {"id": cid, "titulo": _titulo(estado["msgs"]), "t": estado["msgs"][-1].get("t", time.time()),
+                       "sessao": estado.get("sessao"), "msgs": estado["msgs"]})
+    estado["antigas"] = antigas[:50]
+
+
+def abrir(cid):
+    with trava:
+        if ocupado():
+            raise RuntimeError("Espere o Claude terminar ou pare a resposta")
+        alvo = next((c for c in estado.get("antigas", []) if c["id"] == cid), None)
+        if not alvo:
+            raise ValueError("Conversa não encontrada")
+        _guardar_atual()
+        estado["antigas"] = [c for c in estado["antigas"] if c["id"] != cid]
+        estado.update(id=cid, sessao=alvo.get("sessao"), msgs=alvo["msgs"])
+        salvar()
+
+
+def apagar(cid):
+    with trava:
+        estado["antigas"] = [c for c in estado.get("antigas", []) if c["id"] != cid]
+        salvar()
 
 
 def resumo_ferramenta(nome, ent):
@@ -121,6 +160,8 @@ def enviar(msg):
     with trava:
         if ocupado():
             raise RuntimeError("O Claude ainda está respondendo")
+        if not estado.get("id"):
+            estado["id"] = str(int(time.time() * 1000))
         estado["msgs"].append({"quem": "voce", "texto": msg, "t": time.time()})
         salvar()
         args = [exe, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "auto",
@@ -189,8 +230,10 @@ def nova():
     with trava:
         if ocupado():
             raise RuntimeError("Espere o Claude terminar ou pare a resposta")
+        _guardar_atual()
         estado["sessao"] = None
         estado["msgs"] = []
+        estado["id"] = None
         salvar()
 
 

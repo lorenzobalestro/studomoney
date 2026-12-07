@@ -53,7 +53,7 @@ def main():
         if servidor.precisa_reiniciar():
             servidor.reiniciar(srv, [sys.argv[0], "--reiniciado"])
         parado = time.time() - max(servidor.ultimo_ping[0], inicio)
-        if parado > 25 and not servidor.ocupado():
+        if parado > 120 and not servidor.ocupado():
             break
 
 

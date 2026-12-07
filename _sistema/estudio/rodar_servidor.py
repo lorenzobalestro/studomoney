@@ -9,5 +9,5 @@ while True:
     time.sleep(4)
     if servidor.precisa_reiniciar():
         servidor.reiniciar(srv, sys.argv)
-    if time.time() - max(servidor.ultimo_ping[0], inicio) > 25 and not servidor.ocupado():
+    if time.time() - max(servidor.ultimo_ping[0], inicio) > 120 and not servidor.ocupado():
         break

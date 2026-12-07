@@ -1,4 +1,4 @@
-# Instala o studomoney (Estudio de Recortes) neste PC: programas, app, celular e conversas do Claude.
+# Instala o studomoney (Estudio de Recortes / FIDE Stu) neste PC: programas, app, celular, bot de DM e o chat do Claude.
 # Rode na pasta do repositorio:  powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 # Pode rodar de novo quantas vezes quiser: o que ja esta instalado e pulado.
 $ErrorActionPreference = "Continue"
@@ -24,9 +24,11 @@ Winget "Python.Python.3.13" "python"
 Winget "OpenJS.NodeJS.LTS" "npm"
 Winget "Gyan.FFmpeg" "ffmpeg"
 Winget "Genymobile.scrcpy" "scrcpy"   # espelho do celular (traz o adb junto)
+$chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
+if (-not $chrome) { Winget "Google.Chrome" $null }   # contas do Instagram e bot de DM
 
 Passo "Bibliotecas do Python"
-python -m pip install --quiet --upgrade pillow
+python -m pip install --quiet --upgrade pillow numpy playwright
 
 # 2) Claude Code (o chat do app usa ele)
 Passo "Claude Code"
@@ -42,17 +44,9 @@ if ($status -and $status.loggedIn) {
     claude auth login --claudeai
 }
 
-# 3) Conversas do Claude Code -> ~/.claude/projects/<pasta do projeto codificada>
-#    O Claude Code guarda as conversas numa pasta com o caminho do projeto,
-#    trocando todo caractere que nao e letra/numero por "-".
-Passo "Conversas do Claude"
-$codificado = [regex]::Replace($raiz, '[^A-Za-z0-9]', '-')
-$destino = Join-Path $env:USERPROFILE ".claude\projects\$codificado"
-New-Item -ItemType Directory -Force $destino | Out-Null
-Copy-Item (Join-Path $raiz "chats\claude-code\*.jsonl") $destino -Force
-Write-Host "ok: conversas em $destino"
-$chatApp = Join-Path $raiz "_sistema\estudio\chat.json"
-if (-not (Test-Path $chatApp)) { Copy-Item (Join-Path $raiz "chats\app\chat.json") $chatApp; Write-Host "ok: chat do app restaurado" }
+# 3) Chat do app: cada PC comeca com o chat vazio (o app cria chat.json sozinho).
+#    Pastas de midia que o app usa e que o git nao guarda vazias
+foreach ($p in "Para aprovar", "Para postar", "Perfis", "_arquivo") { New-Item -ItemType Directory -Force (Join-Path $raiz $p) | Out-Null }
 
 # 4) Janela do app (Electron), fora do OneDrive
 Passo "Janela do app (Electron)"
@@ -82,7 +76,7 @@ Write-Host "ok: atalhos 'studomoney' e 'Celular' na Area de Trabalho"
 
 # 6) Conferencia
 Passo "Conferencia"
-foreach ($cmd in "git", "python", "npm", "ffmpeg", "scrcpy", "adb", "claude") {
+foreach ($cmd in "git", "python", "npm", "ffmpeg", "ffprobe", "scrcpy", "adb", "claude") {
     if (Tem $cmd) { Write-Host "ok: $cmd" } else { Write-Warning "falta: $cmd (feche e abra o PowerShell e rode de novo)" }
 }
 $fontes = Get-ChildItem (Join-Path $raiz "_sistema\fontes") -Filter *.otf -ErrorAction SilentlyContinue

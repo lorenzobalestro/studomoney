@@ -162,7 +162,25 @@ def chave(r):
     return p.stem
 
 
-_dur = {}
+# duração dos vídeos (ffprobe é lento): cache salvo em disco para o app abrir rápido
+ARQ_DUR = Path(__file__).resolve().parent / "duracoes_cache.json"
+try:
+    _dur = {tuple(json.loads(k)): v for k, v in json.loads(ARQ_DUR.read_text(encoding="utf-8")).items()}
+except Exception:  # noqa: BLE001
+    _dur = {}
+_dur_sujo = [False]
+
+
+def _salvar_dur():
+    if not _dur_sujo[0]:
+        return
+    _dur_sujo[0] = False
+    try:
+        tmp = ARQ_DUR.with_suffix(".tmp")
+        tmp.write_text(json.dumps({json.dumps(list(k)): v for k, v in _dur.items()}), encoding="utf-8")
+        tmp.replace(ARQ_DUR)
+    except Exception:  # noqa: BLE001
+        _dur_sujo[0] = True
 
 
 def duracao(p):
@@ -175,6 +193,7 @@ def duracao(p):
             _dur[k] = round(float(r.stdout.strip()), 1)
         except ValueError:
             _dur[k] = 0
+        _dur_sujo[0] = True
     return _dur[k]
 
 
@@ -203,6 +222,142 @@ def lista_conversas():
                         "ativa": info.get("ativa", False), "nota": info.get("nota", ""),
                         "legendas": len(banco.get(k, []))})
     return out
+
+
+# ---------------- aprovação de conversas novas ----------------
+PARA_APROVAR = BASE / "Para aprovar"
+REJEITADOS = BASE / "_arquivo" / "rejeitados"
+DESTINO_APROVADOS = BASE / "2 - Recortes mesmo formato (outros perfis)"
+
+
+def lista_aprovar():
+    """Vídeos baixados esperando aprovação: '<views>_<perfil>_<id>.mp4'."""
+    out = []
+    for f in PARA_APROVAR.glob("*.mp4") if PARA_APROVAR.exists() else []:
+        partes = f.stem.split("_")
+        views = partes[0] if len(partes) >= 3 else ""
+        perfil = "_".join(partes[1:-1]) if len(partes) >= 3 else ""
+        out.append({"rel": rel(f), "arquivo": f.name, "views": views, "perfil": perfil,
+                    "id": partes[-1] if len(partes) >= 3 else f.stem, "dur": duracao(f),
+                    "mb": round(f.stat().st_size / 1e6, 1), "t": f.stat().st_mtime,
+                    "n": _views_num(views)})
+    out.sort(key=lambda x: -x["n"])
+    return out
+
+
+def _views_num(v):
+    m = re.match(r"^([\d.,]+)(mil|k|mi|m)?$", (v or "").lower())
+    if not m:
+        return 0
+    n = float(m.group(1).replace(",", "."))
+    return n * {"mil": 1e3, "k": 1e3, "mi": 1e6, "m": 1e6}.get(m.group(2) or "", 1)
+
+
+def _arquivo_aprovar(nome):
+    f = (PARA_APROVAR / Path(nome).name)
+    if f.suffix.lower() != ".mp4" or not f.is_file():
+        raise ValueError("Vídeo não encontrado em Para aprovar")
+    return f
+
+
+def aprovar(nomes):
+    DESTINO_APROVADOS.mkdir(exist_ok=True)
+    nums = [int(m.group(1)) for x in DESTINO_APROVADOS.glob("*.mp4") if (m := re.match(r"^(\d{3})_", x.name))]
+    prox = max(nums, default=0) + 1
+    feitos = []
+    for nome in nomes:
+        f = _arquivo_aprovar(nome)
+        novo = DESTINO_APROVADOS / f"{prox:03d}_{f.name}"
+        shutil.move(str(f), str(novo))
+        feitos.append(rel(novo))
+        prox += 1
+    if feitos:
+        atividade("voce", f"Aprovou {len(feitos)} conversa(s) nova(s) para os recortes")
+    return {"n": len(feitos), "rels": feitos}
+
+
+def rejeitar(nomes):
+    REJEITADOS.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for nome in nomes:
+        f = _arquivo_aprovar(nome)
+        destino = REJEITADOS / f.name
+        if destino.exists():
+            destino = REJEITADOS / f"{f.stem}_{int(time.time())}{f.suffix}"
+        shutil.move(str(f), str(destino))
+        n += 1
+    if n:
+        atividade("voce", f"Rejeitou {n} conversa(s) baixada(s)")
+    return {"n": n}
+
+
+# ---------------- contas: cada uma abre num Chrome só dela ----------------
+CHROME_EXE = next((c for c in [Path(os.environ.get("ProgramFiles", "")) / "Google/Chrome/Application/chrome.exe",
+                                Path(os.environ.get("ProgramFiles(x86)", "")) / "Google/Chrome/Application/chrome.exe",
+                                Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe"] if c.exists()), None)
+CONTAS_DIR = Path(os.environ.get("LOCALAPPDATA", str(AQUI))) / "FIDEStu" / "contas"
+
+
+def _dir_conta(conta):
+    nome = re.sub(r"[^A-Za-z0-9._-]", "", conta or "")
+    if not nome:
+        raise ValueError("Conta inválida")
+    return CONTAS_DIR / nome
+
+
+def _logado_ig(d):
+    """Tem cookie de sessão do Instagram (sessionid) ainda válido nessa pasta do Chrome?"""
+    import sqlite3
+    import tempfile
+    for f in (d / "Default" / "Network" / "Cookies", d / "Default" / "Cookies"):
+        if not f.exists():
+            continue
+        try:
+            tmp = Path(tempfile.gettempdir()) / f"fide_ck_{d.name}.db"
+            shutil.copyfile(f, tmp)  # o Chrome aberto trava o arquivo: lê uma cópia
+            con = sqlite3.connect(str(tmp))
+            # expires_utc: microssegundos desde 1601
+            agora = int((time.time() + 11644473600) * 1e6)
+            n = con.execute("SELECT COUNT(*) FROM cookies WHERE host_key LIKE '%instagram.com' AND name='sessionid' "
+                            "AND (expires_utc=0 OR expires_utc>?)", (agora,)).fetchone()[0]
+            con.close()
+            tmp.unlink(missing_ok=True)
+            return n > 0
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
+def lista_contas():
+    ags = lista_agendados(False)
+    out = []
+    for pf in dados["perfis"]:
+        c = pf["nome"]
+        d = _dir_conta(c)
+        meus = [a for a in ags if a.get("conta") == c]
+        out.append({"conta": c, "perfil": pf["id"], "ativo": pf["id"] == dados.get("perfil"),
+                    "videos": len(lista_videos(False, pf)), "postados": len(lista_videos(True, pf)),
+                    "agendados": sum(1 for a in meus if a.get("status") == "agendado"),
+                    "erros": sum(1 for a in meus if a.get("status") == "erro"),
+                    "logado": _logado_ig(d),
+                    "usado": (d / "Default").stat().st_mtime if (d / "Default").exists() else 0,
+                    "chrome": bool(CHROME_EXE)})
+    return out
+
+
+def abrir_conta(conta, onde="perfil"):
+    if not CHROME_EXE:
+        raise RuntimeError("Não achei o Google Chrome instalado")
+    if conta not in [p["nome"] for p in dados["perfis"]]:
+        raise ValueError("Conta não encontrada")
+    d = _dir_conta(conta)
+    d.mkdir(parents=True, exist_ok=True)
+    url = {"perfil": f"https://www.instagram.com/{conta}/", "dm": "https://www.instagram.com/direct/inbox/",
+           "business": "https://business.facebook.com/latest/content_calendar"}.get(onde, f"https://www.instagram.com/{conta}/")
+    subprocess.Popen([str(CHROME_EXE), f"--user-data-dir={d}", "--no-first-run", "--no-default-browser-check",
+                      "--new-window", url], creationflags=SEM_JANELA)
+    atividade("voce", f"Abriu @{conta} no Chrome")
+    return {"ok": True}
 
 
 def lista_musicas():
@@ -459,13 +614,23 @@ def video_postar(conta, arquivo):
         if f.is_file():
             return rel(f)
     resto = re.sub(r"^\d+\s*-\s*", "", arquivo)
-    for p in dados["perfis"]:
-        pr = BASE / p["prontos"]
-        for f in pr.rglob("*.mp4") if pr.exists() else []:
-            pasta = f.parent.relative_to(pr).as_posix() if f.parent != pr else ""
-            if (f"{pasta} {f.name}" if pasta else f.name) == resto:
-                return rel(f)
-    return ""
+    return _indice_prontos().get(resto, "")
+
+
+_idx_prontos = {"t": 0.0, "mapa": {}}
+
+
+def _indice_prontos():
+    """'<pasta> <arquivo>.mp4' -> caminho relativo, de todos os perfis (refeito a cada 15 s, em vez de varrer as pastas por post)."""
+    if time.time() - _idx_prontos["t"] > 15:
+        mapa = {}
+        for p in dados["perfis"]:
+            pr = BASE / p["prontos"]
+            for f in pr.rglob("*.mp4") if pr.exists() else []:
+                pasta = f.parent.relative_to(pr).as_posix() if f.parent != pr else ""
+                mapa.setdefault(f"{pasta} {f.name}" if pasta else f.name, rel(f))
+        _idx_prontos.update(t=time.time(), mapa=mapa)
+    return _idx_prontos["mapa"]
 
 
 def glob_seguro(nome):
@@ -822,6 +987,7 @@ def estado():
             "conversas_total": len(convs), "musicas": len(lista_musicas()),
             "rodando": sum(1 for t in fila if t["status"] == "rodando"),
             "na_fila": sum(1 for t in fila if t["status"] == "fila"),
+            "aprovar": len(list(PARA_APROVAR.glob("*.mp4"))) if PARA_APROVAR.exists() else 0,
         },
     }
 
@@ -897,7 +1063,8 @@ class H(BaseHTTPRequestHandler):
             rotas = {"/api/estado": estado, "/api/capas": lista_capas, "/api/conversas": lista_conversas,
                      "/api/musicas": lista_musicas, "/api/videos": lista_videos, "/api/postados": lambda: [v for pf in dados["perfis"] for v in lista_videos(True, pf)], "/api/legendas": legendas,
                      "/api/biblioteca": lista_biblioteca, "/api/chat": chat.ver, "/api/agendados": lista_agendados,
-                     "/api/automacoes": lista_automacoes, "/api/chat/conta": chat.conta, "/api/celular": celular.estado}
+                     "/api/automacoes": lista_automacoes, "/api/aprovar": lista_aprovar, "/api/contas": lista_contas,
+                     "/api/chat/conta": chat.conta, "/api/celular": celular.estado}
             if caminho_url in rotas:
                 return self._json(rotas[caminho_url]())
             self._json({"erro": "não achei"}, 404)
@@ -926,6 +1093,12 @@ class H(BaseHTTPRequestHandler):
             if p.get("id") not in {x["id"] for x in dados["perfis"]}:
                 raise ValueError("Perfil não existe.")
             dados["perfil"] = p["id"]
+        if u == "/api/chat/entrar":
+            return chat.entrar()
+        if u == "/api/chat/sair":
+            return chat.sair()
+        if u == "/api/celular/abrir":
+            return celular.abrir()
             atividade("voce", f"Trocou para o perfil {perfil()['nome']}")
             return None
         if u == "/api/perfis/criar":
@@ -1092,12 +1265,16 @@ class H(BaseHTTPRequestHandler):
             return chat.parar()
         if u == "/api/chat/nova":
             return chat.nova()
-        if u == "/api/chat/entrar":
-            return chat.entrar()
-        if u == "/api/chat/sair":
-            return chat.sair()
-        if u == "/api/celular/abrir":
-            return celular.abrir()
+        if u == "/api/chat/abrir":
+            return chat.abrir(p.get("id"))
+        if u == "/api/chat/apagar":
+            return chat.apagar(p.get("id"))
+        if u == "/api/contas/abrir":
+            return abrir_conta(p.get("conta"), p.get("onde", "perfil"))
+        if u == "/api/aprovar":
+            return aprovar(p.get("nomes") or [])
+        if u == "/api/rejeitar":
+            return rejeitar(p.get("nomes") or [])
         if u == "/api/abrir":
             f = caminho(p["rel"]) if p.get("rel") else BASE
             if f.is_file():
@@ -1113,7 +1290,19 @@ def iniciar(porta):
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=vigiar_agendados, daemon=True).start()
+    threading.Thread(target=_aquecer, daemon=True).start()
     return srv
+
+
+def _aquecer():
+    """Já calcula o estado ao ligar (a primeira tela abre rápido) e salva o cache de durações de tempos em tempos."""
+    try:
+        estado()
+    except Exception:  # noqa: BLE001
+        pass
+    while True:
+        _salvar_dur()
+        time.sleep(10)
 
 
 # ---------------- reinicio automatico ----------------

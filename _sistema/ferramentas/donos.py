@@ -1,9 +1,9 @@
 """Descobre o perfil (dono) de cada post de busca_ids.txt. Grava donos.txt: id|perfil|likes|duracao."""
-import subprocess, sys, time, random
+import subprocess, sys, time, random, os
 from pathlib import Path
-sis = Path(__file__).resolve().parent.parent  # _sistema (scripts ficam em _sistema/ferramentas): scripts e listas
+sis = Path(__file__).resolve().parent.parent  # _sistema (scripts ficam em _sistema/ferramentas)
 base = sis.parent  # pasta principal
-ids = (sis / "busca_ids.txt").read_text().split()[: int(sys.argv[1]) if len(sys.argv) > 1 else None]
+ids = (sis / os.environ.get("IDS","busca_ids.txt")).read_text().split()[: int(sys.argv[1]) if len(sys.argv) > 1 else None]
 saida = sis / "donos.txt"
 feitos = {l.split("|")[0] for l in saida.read_text(encoding="utf-8").splitlines()} if saida.exists() else set()
 erros_seguidos = 0

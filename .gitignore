@@ -28,3 +28,13 @@ __pycache__/
 node_modules/
 .hyperframes/
 _sistema/ferramentas/celular_tela/
+
+# Estado dos bots/agendador (cada PC tem o seu)
+_sistema/bot_dm/estado.json
+_sistema/bot_dm/reel_teste.txt
+_sistema/agendador/plano.json
+_sistema/agendador/ui.xml
+_sistema/estudio/duracoes_cache.json
+_sistema/estudio/postados_pendentes*
+_sistema/views.json
+chats/

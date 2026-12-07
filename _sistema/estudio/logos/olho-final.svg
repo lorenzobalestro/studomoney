@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13203d"/><stop offset="1" stop-color="#060911"/></linearGradient>
+    <radialGradient id="brilho" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#2563eb" stop-opacity=".45"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient>
+    <linearGradient id="balao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe7ff"/></linearGradient>
+    <radialGradient id="iris" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#93c5fd"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient>
+    <filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity=".5"/></filter>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#t)"/>
+  <rect width="64" height="64" rx="16" fill="url(#brilho)"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="15.5" fill="none" stroke="#93c5fd" stroke-opacity=".18"/>
+  <g filter="url(#s)">
+    <path d="M19 13.5h26a8.5 8.5 0 0 1 8.5 8.5v14.5a8.5 8.5 0 0 1-8.5 8.5H30.5l-8.2 6.3c-.7.5-1.6 0-1.6-.8V45H19a8.5 8.5 0 0 1-8.5-8.5V22a8.5 8.5 0 0 1 8.5-8.5z" fill="url(#balao)"/>
+  </g>
+  <path d="M17.5 29.3C21.4 23.6 26.3 20.8 32 20.8s10.6 2.8 14.5 8.5c-3.9 5.7-8.8 8.5-14.5 8.5s-10.6-2.8-14.5-8.5z" fill="#0b1328"/>
+  <circle cx="32" cy="29.3" r="6.4" fill="url(#iris)"/>
+  <circle cx="32" cy="29.3" r="2.6" fill="#050914"/>
+  <circle cx="34.3" cy="27" r="1.5" fill="#fff"/>
+  <circle cx="29.6" cy="31.6" r=".6" fill="#fff" opacity=".7"/>
+</svg>

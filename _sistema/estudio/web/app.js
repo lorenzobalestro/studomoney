@@ -29,6 +29,8 @@ const P = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  tela: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   largura: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -50,17 +52,85 @@ function ha(t) {
   if (s < 86400) return `Há ${Math.floor(s / 3600)} h`;
   return `Há ${Math.floor(s / 86400)} d`;
 }
-async function api(url, corpo) {
-  const r = await fetch(url, corpo === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.erro) throw new Error(j.erro || "Erro no servidor");
-  return j;
+// conexão com o servidor: se ele estiver reiniciando, espera e tenta de novo em vez de dar "Failed to fetch"
+const espera = ms => new Promise(r => setTimeout(r, ms));
+// imagem gerada pelo servidor (prévia): também tenta de novo se o servidor estiver religando
+async function apiBlob(url, corpo) {
+  for (let tent = 0; ; tent++) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+      conexao(true);
+      if (!r.ok) throw new Error("Não consegui gerar a prévia.");
+      return await r.blob();
+    } catch (e) {
+      if (e instanceof TypeError && tent < 8) { conexao(false); await espera(800); continue; }
+      throw e instanceof TypeError ? new Error("Sem conexão com o estúdio.") : e;
+    }
+  }
 }
-function aviso(msg, tipo = "", ms = 4200) {
+function conexao(ok) {
+  document.body.classList.toggle("sem-conexao", !ok);
+  const b = $("#reconectando"); if (b) b.classList.toggle("on", !ok);
+}
+async function api(url, corpo) {
+  const post = corpo !== undefined;
+  for (let tent = 0; ; tent++) {
+    const t0 = Date.now();
+    let r;
+    try {
+      r = await fetch(url, post ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : {});
+    } catch {
+      // POST só é repetido se a conexão foi recusada na hora (servidor fora do ar), para nunca fazer a mesma ação duas vezes
+      const recusada = Date.now() - t0 < 1500;
+      if (tent < 12 && (!post || recusada)) { conexao(false); await espera(Math.min(400 + tent * 300, 1500)); continue; }
+      conexao(false);
+      throw new Error(post ? "O estúdio não respondeu. Confira se deu certo e tente de novo." : "Sem conexão com o estúdio. Ele está religando, tente de novo em alguns segundos.");
+    }
+    conexao(true);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.erro) throw new Error(j.erro || `O estúdio deu um erro (${r.status}). Tente de novo.`);
+    return j;
+  }
+}
+// avisos (toasts): todos fecham no X; erros ficam até fechar, os outros somem sozinhos (pausa com o mouse em cima)
+const AV_ICONES = {
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  erro: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
+  alerta: '<path d="M12 3.5L22 20H2z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+  "": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>'
+};
+const AV_TITULOS = { ok: "Pronto", erro: "Algo deu errado", alerta: "Atenção", "": "Aviso" };
+function aviso(msg, tipo = "", ms) {
+  tipo = tipo === "aviso" ? "alerta" : (tipo in AV_ICONES ? tipo : "");
+  const box = $("#avisos");
+  // mesma mensagem repetida: só conta, não empilha
+  const igual = [...box.children].find(t => t.dataset.msg === msg && !t.classList.contains("sai"));
+  if (igual) { const n = +(igual.dataset.n || 1) + 1; igual.dataset.n = n; igual.querySelector(".toast-n").textContent = "×" + n; igual.querySelector(".toast-n").hidden = false; igual._reinicia?.(); return igual; }
+  const fixo = tipo === "erro" && ms === undefined;
+  ms = ms ?? (tipo === "alerta" ? 7000 : 4200);
   const d = document.createElement("div");
-  d.className = "toast " + tipo; d.textContent = msg;
-  $("#avisos").appendChild(d);
-  setTimeout(() => d.remove(), ms);
+  d.className = "toast " + tipo; d.dataset.msg = msg;
+  d.setAttribute("role", tipo === "erro" ? "alert" : "status");
+  d.innerHTML = `<svg viewBox="0 0 24 24" class="toast-ic">${AV_ICONES[tipo]}</svg>
+    <div class="toast-corpo"><b>${AV_TITULOS[tipo]}<span class="toast-n" hidden></span></b><span></span></div>
+    <button class="toast-x" title="Fechar" aria-label="Fechar aviso"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    ${fixo ? "" : `<i class="toast-tempo" style="animation-duration:${ms}ms"></i>`}`;
+  d.querySelector(".toast-corpo > span").textContent = msg;
+  const fechar = () => { if (d.classList.contains("sai")) return; d.classList.add("sai"); setTimeout(() => d.remove(), 200); };
+  d.querySelector(".toast-x").onclick = fechar;
+  if (!fixo) {
+    let tm, resta = ms, inicio;
+    const corre = () => { inicio = Date.now(); tm = setTimeout(fechar, resta); };
+    d.onmouseenter = () => { clearTimeout(tm); resta -= Date.now() - inicio; d.classList.add("pausa"); };
+    d.onmouseleave = () => { d.classList.remove("pausa"); corre(); };
+    d._reinicia = () => { clearTimeout(tm); resta = ms; const b = d.querySelector(".toast-tempo"); b.style.animation = "none"; b.offsetWidth; b.style.animation = ""; corre(); };
+    corre();
+  }
+  box.appendChild(d);
+  // no máximo 4 na tela: some o mais antigo que não é erro (ou o mais antigo de todos)
+  const vivos = [...box.children].filter(t => !t.classList.contains("sai"));
+  if (vivos.length > 4) { const velho = vivos.find(t => !t.classList.contains("erro")) || vivos[0]; velho.querySelector(".toast-x").click(); }
+  return d;
 }
 async function tentar(fn, ok) {
   try { const r = await fn(); if (ok) aviso(ok, "ok"); return r; } catch (e) { aviso(e.message, "erro"); }
@@ -83,12 +153,14 @@ const MENU = [
   ["criar", "Criar vídeo", "mais"],
   ["lote", "Criar em lote", "camadas"],
   ["fila", "Fila", "fila", () => S.estado ? S.estado.stats.rodando + S.estado.stats.na_fila || "" : ""],
+  ["contas", "Contas", "perfil"],
   ["Biblioteca"],
   ["prontos", "Vídeos prontos", "filme", () => S.estado?.stats.videos ?? ""],
   ["separar", "Para postar", "baixar", () => S.estado?.stats.separados || ""],
   ["postados", "Postados", "ok", () => S.estado?.stats.postados || ""],
   ["agendados", "Agendados", "calendario", () => { const n = agNovos(); return n ? `<b class="novo" title="${n} novidade(s)">${n}</b>` : (S.estado?.agendados || []).filter(a => a.status === "agendado").length || ""; }],
   ["conversas", "Conversas", "conversa", () => S.estado ? `${S.estado.stats.conversas}/${S.estado.stats.conversas_total}` : ""],
+  ["aprovar", "Aprovar conversas", "ok", () => { const n = S.estado?.stats.aprovar; return n ? `<b class="novo" title="${n} esperando aprovação">${n}</b>` : ""; }],
   ["capas", "Capas", "imagem", () => S.estado?.stats.capas ?? ""],
   ["musicas", "Músicas", "musica", () => S.estado?.stats.musicas ?? ""],
   ["legendas", "Legendas", "texto"],
@@ -121,7 +193,7 @@ async function ir(rota) {
   location.hash = rota;
   $("#migalha").textContent = TITULOS[rota] || "";
   menu();
-  $("#tela").innerHTML = `<div class="vazio">Carregando…</div>`;
+  $("#tela").innerHTML = `<div class="carregando"><i></i><i></i><i></i><span>Carregando…</span></div>`;
   await TELAS[rota]();
   $("#tela").scrollTop = 0;
 }
@@ -154,7 +226,7 @@ TELAS.painel = async () => {
       ${recentes.length ? recentes.map(v => `
         <div class="linha" onclick="abrirVideo(${js(v.rel)})" style="cursor:pointer">
           <img class="mini" loading="lazy" src="${thumb(v.rel, 1.2, 120)}">
-          <div class="meio"><b>${esc(v.pasta ? v.pasta + " / " + v.nome : v.nome)}</b><small>${esc((v.legenda || "").split("|")[0])}</small></div>
+          <div class="meio"><b>${esc((v.legenda || "").split("|")[0].trim() || nomeBonito(v.nome))}</b><small>${v.pasta ? `<span class="chip">${esc(v.pasta)}</span>` : ""}${esc(nomeBonito(v.nome))}</small></div>
           ${v.marca ? `<span class="etiq ${v.marca}">${v.marca === "bom" ? "Aprovado" : "Reprovado"}</span>` : ""}
           <span class="quando">${ha(v.criado)}</span>
           <button class="btn peq" onclick="event.stopPropagation();abrirVideo(${js(v.rel)})">${ic("play")}Abrir</button>
@@ -165,6 +237,11 @@ TELAS.painel = async () => {
     </div>
   </div>`;
 };
+// "27_060_3mil_mariatestefidel_2026..." -> "#27 · 3mil · mariatestefidel"
+function nomeBonito(n) {
+  const m = String(n || "").match(/^(\d+)_\d+_([^_]+)_([^_]+)_/);
+  return m ? `#${m[1]} · ${m[2]} · @${m[3]}` : String(n || "").replace(/_/g, " ");
+}
 const stat = (i, n, t, azul) => `<div class="card stat"><div class="ic ${azul ? "azul" : ""}">${ic(i)}</div><div><b>${n}</b><small>${t}</small></div></div>`;
 const rapida = (i, t, s, r) => `<div class="card rapida" onclick="ir('${r}')"><div class="ic">${ic(i)}</div><div><b>${t}</b><small>${s}</small></div></div>`;
 function atividadeHtml() {
@@ -278,10 +355,9 @@ function previa() {
   if (!C.capa) return;
   tPrev = setTimeout(async () => {
     $("#previaTxt").textContent = "Gerando prévia…";
-    const r = await fetch("/api/previa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capa: C.capa, legenda: C.legenda }) });
-    if (!r.ok) return;
+    let blob; try { blob = await apiBlob("/api/previa", { capa: C.capa, legenda: C.legenda }); } catch { if ($("#previaTxt")) $("#previaTxt").textContent = "Não deu para gerar a prévia agora."; return; }
     if (urlPrev) URL.revokeObjectURL(urlPrev);
-    urlPrev = URL.createObjectURL(await r.blob());
+    urlPrev = URL.createObjectURL(blob);
     const img = $("#previaImg"); if (!img) return;
     img.src = urlPrev; img.style.display = "block"; $("#previaTxt").textContent = "";
   }, 350);
@@ -735,13 +811,17 @@ function autoCard() {
       </div>`;
     }).join("")}</div>`;
 }
+let autoChave = "";
+function autoAlertaFechar() { localStorage.autoAlertaFechado = autoChave; autoAlerta(); }
 function autoAlerta() {
   const el = $("#alertaAuto"); if (!el) return;
   const ps = autoProblemas();
-  const h = ps.length ? `<div class="auto-alerta">${ic("alerta")}<div><b>${ps.length === 1 ? "Uma automação falhou" : `${ps.length} automações falharam`}</b>
+  const chave = autoChave = ps.map(t => t.id + (t.resultado || "") + (t.detalhe || "")).join("|");
+  const h = ps.length && localStorage.autoAlertaFechado !== chave ? `<div class="auto-alerta">${ic("alerta")}<div><b>${ps.length === 1 ? "Uma automação falhou" : `${ps.length} automações falharam`}</b>
     ${ps.map(t => `<span>${esc(t.titulo || t.id)}: ${t.resultado === "erro" ? `deu erro${t.detalhe ? " (" + esc(t.detalhe) + ")" : ""}` : `não roda há mais de 26 h (última ${esc(ha(autoQuando(t) / 1000).toLowerCase())})`}</span>`).join("")}
     <small>Para as automações rodarem, o app do Claude precisa ficar aberto e o PC ligado.</small></div>
-    <a onclick="ir('agendados')">Ver automações</a></div>` : "";
+    <a onclick="ir('agendados')">Ver automações</a>
+    <button class="toast-x" title="Fechar (volta se aparecer outro problema)" aria-label="Fechar alerta" onclick="autoAlertaFechar()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` : "";
   if (el.innerHTML !== h) el.innerHTML = h;
 }
 
@@ -763,11 +843,85 @@ function abrirAgendado(i) {
 }
 
 // ----- conversas -----
+// ----- contas: cada uma abre o Instagram num Chrome só dela (login separado) -----
+TELAS.contas = async () => {
+  const cs = filtra(await api("/api/contas"), c => c.conta);
+  const cores = ["#3b82f6", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b"];
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Contas</h1><p>Cada conta abre num Chrome só dela, com login próprio. As contas nunca se misturam.</p></div></div>
+  <div class="ct-grade">${cs.map((c, i) => `
+    <div class="card ct-card">
+      <div class="ct-topo">
+        <div class="ct-av" style="--c:${cores[i % cores.length]}">${esc(c.conta[0].toUpperCase())}</div>
+        <div class="ct-nome"><b>@${esc(c.conta)}</b>
+          <small>${c.logado ? `<span class="ct-st ok"></span>Logada · login salvo` : `<span class="ct-st"></span>Não logada: entre uma vez e fica salvo`}</small></div>
+        ${c.ativo ? `<span class="etiq azul">Perfil em uso</span>` : ""}
+      </div>
+      <div class="ct-nums">
+        <div><b>${c.videos}</b><small>Prontos</small></div>
+        <div><b>${c.agendados}</b><small>Agendados</small></div>
+        <div><b>${c.postados}</b><small>Postados</small></div>
+        ${c.erros ? `<div class="erro"><b>${c.erros}</b><small>Com erro</small></div>` : ""}
+      </div>
+      <div class="ct-acoes">
+        <button class="btn pri" onclick="abrirConta(${js(c.conta)},'perfil')" ${c.chrome ? "" : "disabled"}>${ic("tela")}Abrir no Chrome</button>
+        <button class="btn fant" title="Abrir as mensagens (Direct)" onclick="abrirConta(${js(c.conta)},'dm')">${ic("conversa")}Direct</button>
+        <button class="btn fant" title="Abrir o Meta Business Suite" onclick="abrirConta(${js(c.conta)},'business')">${ic("calendario")}Business</button>
+      </div>
+      <small class="ct-pe">${c.usado ? `Aberta ${ha(c.usado).toLowerCase()}` : "Ainda não foi aberta aqui"}</small>
+    </div>`).join("")}</div>
+  ${cs.length ? "" : `<div class="vazio">${ic("perfil")}Nenhuma conta. Crie um perfil para cada conta.</div>`}`;
+};
+async function abrirConta(conta, onde) {
+  if (await tentar(() => api("/api/contas/abrir", { conta, onde }))) aviso(`Abrindo @${conta} no Chrome…`, "ok", 2500);
+}
+
+// ----- aprovar conversas novas (vídeos baixados em "Para aprovar") -----
+const AP = { lista: [], saindo: new Set() };
+TELAS.aprovar = async (so) => {
+  if (!so) AP.lista = await api("/api/aprovar");
+  const l = filtra(AP.lista, x => x.perfil + x.views + x.id);
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Aprovar conversas</h1><p>Vídeos novos baixados da internet. Aprovados entram em <b>Conversas</b> (pasta "2 - Recortes mesmo formato") e passam a ser usados nos recortes. Rejeitados vão para <b>_arquivo/rejeitados</b>.</p></div>
+    ${AP.lista.length > 1 ? `<div class="faixa"><button class="btn fant" onclick="apDecidir(AP.lista.map(x=>x.arquivo),false)">${ic("x")}Rejeitar todos</button><button class="btn pri" onclick="apDecidir(AP.lista.map(x=>x.arquivo),true)">${ic("ok")}Aprovar todos (${AP.lista.length})</button></div>` : ""}</div>
+  ${l.length ? `<div class="ap-grade">${l.map(x => `
+    <div class="card ap-card ${AP.saindo.has(x.arquivo) ? "saindo" : ""}" data-arq="${esc(x.arquivo)}">
+      <video src="${media(x.rel)}" preload="metadata" controls playsinline></video>
+      <div class="ap-info">
+        <div class="ap-linha"><span class="ap-views">${ic("olho")}${esc(x.views || "?")}</span><span class="ap-dur">${fmtDur(x.dur)}</span></div>
+        <b title="${esc(x.arquivo)}">@${esc(x.perfil || "desconhecido")}</b>
+        <small>${x.mb} MB · baixado ${ha(x.t).toLowerCase()}</small>
+      </div>
+      <div class="ap-botoes">
+        <button class="btn ruim" onclick="apDecidir([${js(x.arquivo)}],false)">${ic("x")}Rejeitar</button>
+        <button class="btn bom on" onclick="apDecidir([${js(x.arquivo)}],true)">${ic("ok")}Aprovar</button>
+      </div>
+    </div>`).join("")}</div>`
+    : `<div class="vazio">${ic("ok")}${AP.lista.length ? "Nada com essa busca." : "Nenhuma conversa nova esperando aprovação. Quando o Claude baixar vídeos novos para a pasta <b>Para aprovar</b>, eles aparecem aqui."}</div>`}`;
+};
+function fmtDur(s) { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+async function apDecidir(nomes, sim) {
+  if (!nomes.length) return;
+  if (nomes.length > 1 && !(await dialogo({ titulo: sim ? `Aprovar ${nomes.length} conversas?` : `Rejeitar ${nomes.length} conversas?`,
+    texto: sim ? "Todas entram nas Conversas e passam a ser usadas nos recortes." : "Todas vão para _arquivo/rejeitados (dá para recuperar de lá).", ok: sim ? "Aprovar todas" : "Rejeitar todas", perigo: !sim }))) return;
+  document.querySelectorAll(".ap-card video").forEach(v => v.pause());
+  nomes.forEach(n => { AP.saindo.add(n); const c = [...document.querySelectorAll(".ap-card")].find(e => e.dataset.arq === n); if (c) c.classList.add("saindo"); });
+  const r = await tentar(() => api(sim ? "/api/aprovar" : "/api/rejeitar", { nomes }));
+  nomes.forEach(n => AP.saindo.delete(n));
+  if (r) {
+    aviso(sim ? `${r.n} conversa(s) aprovada(s). Já estão em Conversas.` : `${r.n} conversa(s) rejeitada(s).`, "ok");
+    if (sim) await carregar("conversas").catch(() => {});
+    await atualizar();
+  }
+  if (S.rota === "aprovar") await TELAS.aprovar();
+}
+
 TELAS.conversas = async (so) => {
   if (!so) await carregar("conversas");
   const cs = filtra(S.conversas, c => c.chave + c.nota).filter(filtroConv);
   $("#tela").innerHTML = `
   <div class="tit"><div><h1>Conversas</h1><p>As ativas aparecem primeiro na hora de criar. Clique para assistir e anotar.</p></div></div>
+  ${S.estado?.stats.aprovar ? `<div class="faixa-trab" style="cursor:pointer" onclick="ir('aprovar')">${ic("ok")}<b>${S.estado.stats.aprovar} conversa(s) nova(s) esperando aprovação</b><span>Escolha quais entram nos recortes.</span><a>Ver agora</a></div>` : ""}
   <div class="filtros">${chipsConversa()}</div>
   <div class="grade">${cs.map(c => `
     <div class="item ${c.ativa ? "" : "apagado"}" data-video="${esc(c.rel)}" onclick="abrirConversa(${js(c.rel)})">
@@ -921,8 +1075,8 @@ let tLegs, legsSujas = false;
 function mudouLegs() { legsSujas = true; clearTimeout(tLegs); tLegs = setTimeout(() => salvarLegs(true), 1200); }
 async function verLeg(i) {
   const capa = (S.capas.find(c => c.rel === C.capa) || S.capas.find(c => c.ativa)).rel;
-  const r = await fetch("/api/previa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capa, legenda: S.legendas[legSel][i] }) });
-  modal(`<div class="modal simples" style="width:auto;padding:12px"><img src="${URL.createObjectURL(await r.blob())}" style="height:min(84vh,860px);border-radius:12px;display:block"></div>`);
+  let blob; try { blob = await apiBlob("/api/previa", { capa, legenda: S.legendas[legSel][i] }); } catch (e) { return aviso(e.message, "erro"); }
+  modal(`<div class="modal simples" style="width:auto;padding:12px"><img src="${URL.createObjectURL(blob)}" style="height:min(84vh,860px);border-radius:12px;display:block"></div>`);
 }
 
 // ----- organizador (todas as pastas) -----
@@ -1083,18 +1237,54 @@ function modal(html) { $("#modal").innerHTML = html; $("#fundo").classList.add("
 function fecharModal() { perfilEditando = ""; $("#fundo").classList.remove("on"); $("#modal").innerHTML = ""; if (S.rota === "biblioteca" && bibAberto >= 0) { bibAberto = -1; redesenhar(); } }
 
 // ---------- chat com o Claude ----------
-const CH = { aberto: false, ocupado: false, assin: "", desde: 0 };
-function mdSimples(t) {
-  const linhas = esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").split("\n");
-  let h = "", lista = false;
-  for (const l of linhas) {
-    const m = l.match(/^\s*[-*] (.*)/);
-    if (m) { if (!lista) { h += "<ul>"; lista = true; } h += `<li>${m[1]}</li>`; continue; }
-    if (lista) { h += "</ul>"; lista = false; }
-    h += l + "<br>";
-  }
-  return (lista ? h + "</ul>" : h).replace(/(<br>)+$/, "");
+const CH = { aberto: false, ocupado: false, assin: "", desde: 0, ultimoTxt: "" };
+// markdown do Claude: títulos, negrito, itálico, código, blocos de código, listas, links e tabelas simples
+function mdInline(t) {
+  return t.replace(/`([^`]+)`/g, (_, c) => `<code>${c}</code>`)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
 }
+function mdSimples(t) {
+  const blocos = esc(t || "").split(/```[^\n]*\n?/);
+  let h = "";
+  blocos.forEach((bl, i) => {
+    if (i % 2) { h += `<pre><code>${bl.replace(/\n$/, "")}</code></pre>`; return; }
+    let lista = "", tab = [];
+    const fechaLista = () => { if (lista) { h += `</${lista}>`; lista = ""; } };
+    const fechaTab = () => {
+      if (!tab.length) return;
+      const lin = tab.filter(l => !/^\|?\s*:?-{2,}/.test(l)).map(l => l.replace(/^\||\|$/g, "").split("|").map(c => mdInline(c.trim())));
+      h += `<div class="tab-md"><table>${lin.map((c, j) => `<tr>${c.map(x => j ? `<td>${x}</td>` : `<th>${x}</th>`).join("")}</tr>`).join("")}</table></div>`;
+      tab = [];
+    };
+    for (const l of bl.split("\n")) {
+      if (/^\s*\|.*\|\s*$/.test(l)) { fechaLista(); tab.push(l.trim()); continue; }
+      fechaTab();
+      let m;
+      if ((m = l.match(/^\s*[-*•] (.*)/))) { if (lista !== "ul") { fechaLista(); h += "<ul>"; lista = "ul"; } h += `<li>${mdInline(m[1])}</li>`; continue; }
+      if ((m = l.match(/^\s*\d+[.)] (.*)/))) { if (lista !== "ol") { fechaLista(); h += "<ol>"; lista = "ol"; } h += `<li>${mdInline(m[1])}</li>`; continue; }
+      fechaLista();
+      if ((m = l.match(/^#{1,4} (.*)/))) { h += `<div class="tit-md">${mdInline(m[1])}</div>`; continue; }
+      if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { h += "<hr>"; continue; }
+      h += l.trim() ? `<p>${mdInline(l)}</p>` : "";
+    }
+    fechaLista(); fechaTab();
+  });
+  return h;
+}
+function chatHora(t) { return t ? new Date(t * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""; }
+function chatCopiar(i, b) {
+  navigator.clipboard.writeText(CH.msgs[i]?.texto || "").then(() => { b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar", 1200); });
+}
+function chatRepetir() {
+  const ult = [...(CH.msgs || [])].reverse().find(m => m.quem === "voce");
+  if (!ult || CH.ocupado) return;
+  $("#chatTxt").value = ult.texto; chatEnviar();
+}
+function chatDescer() { const b = $("#chatMsgs"); b.scrollTo({ top: b.scrollHeight, behavior: "smooth" }); }
+function chatSugestao(t) { $("#chatTxt").value = t; chatAutoAltura(); $("#chatTxt").focus(); }
+function chatAutoAltura() { const t = $("#chatTxt"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 200) + "px"; $("#chatEnviar").classList.toggle("ativo", !!t.value.trim() || CH.ocupado); }
 // chat encaixado do lado direito: o app encolhe em vez de ficar por baixo
 function chatMostrar(on) {
   CH.aberto = on;
@@ -1162,51 +1352,123 @@ function chatLargo() { chatLargura((+localStorage.chatW || 420) > 520 ? 420 : 64
   alca.addEventListener("dblclick", () => chatLargura(420));
   if (localStorage.chatW) chatLargura(+localStorage.chatW);
 })();
+const CH_ENV = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+const CH_PARAR = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></svg>';
+function chatMsgHtml(m, i, ult, ocupado) {
+  if (m.quem === "voce") return `<div class="m voce"><div class="bolha">${esc(m.texto)}</div>
+    <div class="m-acoes"><time>${chatHora(m.t)}</time><button onclick="chatEditar(${i})">Editar</button><button onclick="chatCopiar(${i},this)">Copiar</button></div></div>`;
+  if (m.quem === "erro") {
+    const parado = m.texto === "Parado";
+    return `<div class="m erro"><div class="m-cab"><span class="av av-erro">!</span><b>${parado ? "Resposta interrompida" : "O Claude não conseguiu responder"}</b><time>${chatHora(m.t)}</time></div>
+      ${parado ? "" : `<details class="err-txt"><summary>Ver detalhes</summary><pre>${esc(m.texto)}</pre></details>`}
+      ${ult && !ocupado ? `<button class="btn peq" onclick="chatRepetir()">${ic("refazer")}Tentar de novo</button>` : ""}</div>`;
+  }
+  return `<div class="m claude"><div class="m-cab"><img class="av" src="/web/logo.svg" alt=""><b>Claude</b><time>${chatHora(m.t)}</time></div>
+    <div class="m-corpo">${mdSimples(m.texto)}</div>
+    <div class="m-acoes">${m.passos?.length ? `<details><summary>${m.passos.length} passo(s) feitos</summary>${m.passos.map(p => `<div>✓ ${esc(p)}</div>`).join("")}</details>` : ""}
+      <button onclick="chatCopiar(${i},this)">Copiar</button>${ult && !ocupado ? `<button onclick="chatRepetir()">Refazer</button>` : ""}</div></div>`;
+}
 async function chatAtualizar() {
-  if (!CH.aberto && !CH.ocupado) return;
-  let r; try { r = await api("/api/chat"); } catch { return; }
+  if ((!CH.aberto && !CH.ocupado) || CH.puxando) return;
+  let r;
+  CH.puxando = true;
+  try { r = await api("/api/chat"); CH.offline = false; }
+  catch { if (!CH.offline && CH.aberto) { CH.offline = true; $("#chatSub").textContent = "Sem conexão com o estúdio"; $("#chat").classList.add("offline"); } return; }
+  finally { CH.puxando = false; }
+  $("#chat").classList.remove("offline");
   const terminou = CH.ocupado && !r.ocupado;
-  CH.ocupado = r.ocupado;
+  CH.ocupado = r.ocupado; CH.msgs = r.msgs; CH.antigas = r.antigas || []; CH.id = r.id;
   $("#chatBtn").classList.toggle("pensando", r.ocupado);
-  $("#chatEnviar").textContent = r.ocupado ? "Parar" : "Enviar";
-  $("#chatEnviar").classList.toggle("pri", !r.ocupado);
-  $("#chatSub").textContent = r.ocupado ? `Trabalhando… ${Math.round(Date.now() / 1000 - r.inicio)} s` : "Peça qualquer coisa do estúdio";
-  const assin = JSON.stringify([r.msgs.length, r.ocupado, r.passos, r.texto]);
+  $("#chat").classList.toggle("ocupado", r.ocupado);
+  const env = $("#chatEnviar");
+  if (env.dataset.modo !== String(r.ocupado)) { env.dataset.modo = r.ocupado; env.innerHTML = r.ocupado ? CH_PARAR : CH_ENV; env.title = r.ocupado ? "Parar a resposta" : "Enviar (Enter)"; }
+  env.classList.toggle("parar", r.ocupado);
+  const seg = Math.max(0, Math.round(Date.now() / 1000 - r.inicio));
+  $("#chatSub").textContent = r.ocupado ? `Trabalhando · ${seg < 60 ? seg + " s" : Math.floor(seg / 60) + " min " + (seg % 60) + " s"}` : "Pronto";
+  $("#chatHistBtn").classList.toggle("tem", CH.antigas.length > 0);
+  if (CH.histAberto) chatHistDesenhar();
+  const assin = JSON.stringify([r.id, r.msgs.length, r.ocupado, r.passos, r.texto]);
   if (assin !== CH.assin && CH.aberto) {
     CH.assin = assin;
-    const box = $("#chatMsgs"), noFim = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    let h = r.msgs.map(m => m.quem === "voce" ? `<div class="m voce">${esc(m.texto)}</div>` :
-      m.quem === "erro" ? `<div class="m erro">${esc(m.texto)}</div>` :
-      `<div class="m claude">${mdSimples(m.texto)}${m.passos?.length ? `<div class="passos">${m.passos.length} passo(s) feitos</div>` : ""}</div>`).join("");
-    if (r.ocupado) h += `<div class="vivo">${r.passos.slice(-4, -1).map(p => `<span>✓ ${esc(p)}</span>`).join("")}<span class="ult">${esc(r.passos.at(-1) || "Pensando…")}</span></div>`;
-    if (!h) h = `<div class="dica">Fale aqui como falaria comigo no Claude Code: separar vídeos para postar, refazer legendas, trocar de perfil, montar vídeos novos…</div>`;
+    const box = $("#chatMsgs"), noFim = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    const ultErro = r.msgs.length && r.msgs.at(-1).quem === "erro";
+    let h = r.msgs.map((m, i) => chatMsgHtml(m, i, i === r.msgs.length - 1, r.ocupado)).join("");
+    if (r.ocupado) h += `<div class="m claude vivo"><div class="m-cab"><img class="av" src="/web/logo.svg" alt=""><b>Claude</b><span class="digitando"><i></i><i></i><i></i></span></div>
+      ${r.texto ? `<div class="m-corpo rascunho">${mdSimples(r.texto)}</div>` : ""}
+      <div class="passos-vivo">${r.passos.slice(-4, -1).map(p => `<span>✓ ${esc(p)}</span>`).join("")}<span class="ult">${esc(r.passos.at(-1) || "Pensando…")}</span></div></div>`;
+    if (!h) h = `<div class="dica"><img src="/web/logo.svg" alt=""><b>Como posso ajudar?</b>
+      <span>Eu vejo seus vídeos, perfis e agendamentos e faço as coisas direto no estúdio.</span>
+      <div class="sugs">${[["filme", "Separa mais 5 vídeos de cada conta para postar"], ["calendario", "Quantos vídeos estão agendados essa semana?"], ["refazer", "Refaz as legendas dos vídeos reprovados"], ["mais", "Monta 10 vídeos novos no perfil atual"]].map(([i, t]) => `<button onclick="chatSugestao(this.innerText)">${ic(i)}<span>${t}</span></button>`).join("")}</div></div>`;
     box.innerHTML = h;
-    if (noFim || terminou) box.scrollTop = box.scrollHeight;
+    if (noFim || terminou || !CH.desenhado) box.scrollTop = box.scrollHeight;
+    CH.desenhado = true;
+    chatBotaoDescer();
+    if (ultErro && terminou) aviso("O Claude não conseguiu responder. Veja no chat.", "erro", 6000);
   }
   if (terminou) {
-    if (!CH.aberto) aviso("O Claude respondeu", "ok");
+    if (!CH.aberto) aviso("O Claude respondeu. Abra o chat (Ctrl+J) para ver.", "ok", 7000);
     await carregar("videos", "capas", "conversas", "musicas", "legendas").catch(() => {});
     if (!$("#fundo").classList.contains("on")) redesenhar();
   }
 }
+// conversas anteriores
+function chatHistorico() { CH.histAberto = !CH.histAberto; $("#chatHist").classList.toggle("on", CH.histAberto); $("#chatHistBtn").classList.toggle("on", CH.histAberto); chatHistDesenhar(); }
+function chatHistDesenhar() {
+  const l = CH.antigas || [], atual = (CH.msgs || []).length;
+  const h = `<div class="hist-cab"><b>Conversas</b><button class="btn peq pri" onclick="chatNova()">${ic("mais")}Nova</button></div>
+    ${atual ? `<div class="hist-it atual"><div><b>${esc((CH.msgs.find(m => m.quem === "voce")?.texto || "Conversa atual").slice(0, 60))}</b><small>Aberta agora · ${atual} mensagens</small></div></div>` : ""}
+    ${l.map(c => `<div class="hist-it" onclick="chatAbrirConversa('${c.id}')"><div><b>${esc(c.titulo)}</b><small>${ha(c.t)} · ${c.n} mensagens</small></div>
+      <button class="hist-x" title="Apagar" onclick="event.stopPropagation();chatApagarConversa('${c.id}')">${ic("lixo")}</button></div>`).join("")}
+    ${!l.length && !atual ? `<div class="hist-vazio">Nenhuma conversa ainda.</div>` : ""}`;
+  if ($("#chatHist").innerHTML !== h) $("#chatHist").innerHTML = h;
+}
+async function chatAbrirConversa(id) {
+  if (!(await tentar(() => api("/api/chat/abrir", { id })))) return;
+  CH.histAberto = true; chatHistorico(); CH.assin = ""; CH.desenhado = false; chatAtualizar();
+}
+async function chatApagarConversa(id) {
+  if (!(await dialogo({ titulo: "Apagar esta conversa?", texto: "Ela sai do histórico. O que o Claude já fez continua feito.", ok: "Apagar", perigo: true }))) return;
+  await tentar(() => api("/api/chat/apagar", { id })); CH.assin = ""; chatAtualizar();
+}
+function chatEditar(i) { const m = CH.msgs?.[i]; if (!m) return; $("#chatTxt").value = m.texto; chatAutoAltura(); $("#chatTxt").focus(); }
+function chatBotaoDescer() { const b = $("#chatMsgs"); $("#chatDesce").classList.toggle("on", b.scrollHeight - b.scrollTop - b.clientHeight > 160); }
+$("#chatMsgs").addEventListener("scroll", chatBotaoDescer);
 async function chatEnviar() {
   if (CH.ocupado) return tentar(() => api("/api/chat/parar", {}));
   const t = $("#chatTxt").value.trim(); if (!t) return;
-  $("#chatTxt").value = "";
-  await tentar(async () => { await api("/api/chat", { msg: t }); CH.ocupado = true; });
-  chatAtualizar();
+  $("#chatTxt").value = ""; chatAutoAltura();
+  const ok = await tentar(async () => { await api("/api/chat", { msg: t }); CH.ocupado = true; return true; });
+  if (!ok) { $("#chatTxt").value = t; chatAutoAltura(); return; }
+  CH.assin = ""; chatAtualizar();
+  setTimeout(chatDescer, 60);
 }
 async function chatNova() {
+  if (!(CH.msgs || []).length) { $("#chatTxt").focus(); return; }
   if (!(await tentar(() => api("/api/chat/nova", {})))) return;
-  CH.assin = ""; chatAtualizar();
+  if (CH.histAberto) chatHistorico();
+  CH.assin = ""; CH.desenhado = false; await chatAtualizar(); $("#chatTxt").focus();
+  aviso("Conversa nova. A anterior ficou no histórico.", "ok", 2500);
 }
-$("#chatTxt").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatEnviar(); } });
+$("#chatTxt").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatEnviar(); }
+  if (e.key === "ArrowUp" && !e.target.value) { const u = [...(CH.msgs || [])].reverse().find(m => m.quem === "voce"); if (u) { e.preventDefault(); e.target.value = u.texto; chatAutoAltura(); } }
+  if (e.key === "Escape" && CH.ocupado) { e.stopPropagation(); tentar(() => api("/api/chat/parar", {})); }
+});
+$("#chatTxt").addEventListener("input", chatAutoAltura);
 
 // ---------- ciclo ----------
 let antes = "", versaoApp = "", refeitosAgora = 0;
+let cicloRodando = false;
 async function atualizar() {
+  if (cicloRodando) return;
+  cicloRodando = true;
+  try { await atualizarCiclo(); } finally { cicloRodando = false; }
+}
+async function atualizarCiclo() {
   try {
-    const pg = await (await fetch("/api/ping")).json();
+    let pg;
+    try { pg = await (await fetch("/api/ping")).json(); conexao(true); }
+    catch { conexao(false); return; }
     // servidor ou interface atualizados: recarrega sozinho (espera se tiver janela aberta ou texto no chat)
     if (pg.versao && versaoApp && pg.versao !== versaoApp && !$("#fundo").classList.contains("on") && !$("#chatTxt").value.trim()) {
       sessionStorage.chatAberto = $("#chat").classList.contains("on") ? "1" : "";
@@ -1242,17 +1504,63 @@ async function atualizar() {
     antes = assin;
   }
   if (S.rota === "painel" && $("#ativ")) $("#ativ").innerHTML = atividadeHtml();
+  autoRecarregar();
+}
+
+// ---------- atualizar a tela ----------
+// Muda sozinho quando algo muda por fora (Claude, automações, outro perfil); o botão Atualizar e o F5 forçam.
+const TELAS_AUTO = ["painel", "prontos", "separar", "postados", "agendados", "conversas", "capas", "musicas", "biblioteca"];
+let dadosAntes = "";
+function assinDados() {
+  const e = S.estado, st = e.stats;
+  return [e.perfil.id, st.videos, st.separados, st.postados, st.bons, st.ruins, st.capas, st.conversas, st.conversas_total, st.musicas,
+    e.atividade[0]?.t || "", e.agendados.length, e.agendados.filter(a => a.status === "postado").length].join("|");
+}
+async function redesenharMantendo() {
+  const t = $("#tela"), y = t.scrollTop;
+  await TELAS[S.rota]();
+  t.scrollTop = y;
+}
+async function autoRecarregar() {
+  const a = assinDados();
+  if (!dadosAntes) { dadosAntes = a; return; }
+  if (a === dadosAntes) return;
+  dadosAntes = a;
+  const digitando = document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName) && document.activeElement.id !== "busca";
+  if (!TELAS_AUTO.includes(S.rota) || $("#fundo").classList.contains("on") || digitando || tocando) return;
+  if (S.rota === "prontos" || S.rota === "separar") { const q = S.q; await redesenharMantendo(); S.q = q; return; }
+  await redesenharMantendo();
+}
+let atualizando = false;
+async function atualizarTela() {
+  if (atualizando) return;
+  atualizando = true;
+  const btn = $("#btnAtualizar"); btn.classList.add("girando"); btn.disabled = true;
+  try {
+    while (cicloRodando) await espera(100);
+    await atualizar();
+    if (!S.estado) throw new Error("Sem conexão com o estúdio. Ele está religando, tente de novo em alguns segundos.");
+    await carregar("capas", "conversas", "musicas", "videos", "legendas");
+    const q = S.q;
+    if ($("#fundo").classList.contains("on")) { /* janela aberta: não mexe na tela de trás */ }
+    else await redesenharMantendo();
+    if (q) { S.q = q; $("#busca").value = q; redesenhar(); }
+    dadosAntes = assinDados();
+    btn.classList.add("feito"); setTimeout(() => btn.classList.remove("feito"), 1200);
+  } catch (e) { aviso(e.message, "erro", 6000); }
+  finally { atualizando = false; btn.classList.remove("girando"); btn.disabled = false; }
 }
 
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#busca").focus(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") { e.preventDefault(); chatAbrir(); }
+  if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) { e.preventDefault(); atualizarTela(); }
   if (e.key === "Escape") { if (fimDialogo) fecharDialogo(false); else fecharModal(); }
 });
 $("#busca").oninput = e => { S.q = e.target.value; if (!["painel", "fila", "config"].includes(S.rota)) redesenhar(); };
 
 (async () => {
-  $("#seta").innerHTML = ic("seta"); $("#lupa").innerHTML = ic("busca"); $("#maisTopo").innerHTML = ic("mais");
+  $("#seta").innerHTML = ic("seta"); $("#lupa").innerHTML = ic("busca"); $("#maisTopo").innerHTML = ic("mais"); $("#atuIc").innerHTML = ic("refazer");
   if (window.janela) {
     document.body.classList.add("nativo");
     $("#ctl").innerHTML = `<button title="Minimizar" onclick="janela.min()"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14"/></svg></button>
@@ -1260,12 +1568,23 @@ $("#busca").oninput = e => { S.q = e.target.value; if (!["painel", "fila", "conf
       <button class="fechar" title="Fechar" onclick="janela.fechar()">${ic("x")}</button>`;
   }
   $("#engrenagem").innerHTML = ic("config"); $("#statusIc").innerHTML = ic("monitor");
-  $("#chatIc").innerHTML = ic("conversa"); $("#chatX").innerHTML = ic("seta"); $("#chatLarg").innerHTML = ic("largura");
+  $("#chatIc").innerHTML = ic("conversa"); $("#chatX").innerHTML = ic("x"); $("#chatLarg").innerHTML = ic("largura");
+  $("#chatHistBtn").innerHTML = ic("relogio"); $("#chatNovaBtn").innerHTML = ic("mais"); $("#chatEnviar").innerHTML = CH_ENV;
   api("/api/chat").then(r => { CH.ocupado = r.ocupado; }).catch(() => {});
   setInterval(chatAtualizar, 1000);
-  await atualizar();
+
+  // servidor ainda subindo: tenta de novo em vez de ficar com a tela em branco
+  for (let n = 0; !S.estado; n++) {
+    await atualizar();
+    if (S.estado) break;
+    if (n === 3) $("#bootMsg").textContent = "Esperando o servidor do estúdio responder…";
+    await new Promise(r => setTimeout(r, 1500));
+  }
   const r = location.hash.slice(1);
   await ir(TELAS[r] ? r : "painel");
+  // primeira tela desenhada: tira a tela de carregamento
+  $("#boot").classList.add("sai"); setTimeout(() => $("#boot").remove(), 400);
+  window.janela?.pronto?.();
   setInterval(atualizar, 1500);
   if (sessionStorage.chatAberto || localStorage.chatAberto) { sessionStorage.chatAberto = ""; chatMostrar(true); }
   ajustarEspaco();
