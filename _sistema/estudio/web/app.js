@@ -909,7 +909,7 @@ const IT_CORES = ["#3b82f6", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b", "#22c55
 const itCor = c => IT_CORES[[...String(c)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % IT_CORES.length];
 const itAv = u => `<div class="it-av" style="--c:${itCor(u)}">${esc((u || "?")[0].toUpperCase())}</div>`;
 const itData = t => t ? new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-const IT_CST = { respondido: ["bom", "ok", "DM enviada"], pendente: ["amar", "relogio", "Na fila do bot"], falhou: ["ruim", "x", "DM falhou"] };
+const IT_CST = { respondido: ["bom", "ok", "DM enviada"], pendente: ["amar", "relogio", "Sem resposta"], falhou: ["ruim", "x", "DM falhou"] };
 TELAS.interacoes = async (so) => {
   if (!so) IT.d = await api("/api/interacoes");
   const d = IT.d;
@@ -949,11 +949,11 @@ TELAS.interacoes = async (so) => {
       <button class="btn fant mini-btn" title="Abrir a DM de @${esc(m.conta)}" onclick="abrirConta(${js(m.conta)},'dm')">${ic("conversa")}</button></div>`;
   const nC = s => coms.filter(c => stC(c) === s).length, nM = s => msgs.filter(m => stM(m) === s).length;
   const filtrosSt = IT.aba === "comentarios"
-    ? [["respondido", "DM enviada", nC("respondido")], ["pendente", "Na fila do bot", nC("pendente")], ["falhou", "DM falhou", nC("falhou")]]
+    ? [["respondido", "DM enviada", nC("respondido")], ["pendente", "Sem resposta", nC("pendente")], ["falhou", "DM falhou", nC("falhou")]]
     : [["aguardando", "Esperando resposta", nM("aguardando")], ["respondido", "Respondidas", nM("respondido")]];
   const errosConta = Object.entries(d.contas || {}).filter(([c, v]) => !v.ok && c === IT.conta);
   $("#tela").innerHTML = `
-  <div class="tit"><div><h1>Interações</h1><p>Quem comentou “teste” e quem mandou mensagem em cada conta. Clique no nome de outra conta pra ver a dela. O bot atualiza sozinho a cada 15 min${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
+  <div class="tit"><div><h1>Interações</h1><p>Quem comentou “teste” e quem mandou mensagem em cada conta. Clique no nome de outra conta pra ver a dela. As respostas automáticas estão desligadas: o bot só lê, a cada 15 min${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
     <div class="acoes"><button class="btn" onclick="TELAS.interacoes()">${ic("refazer")}Atualizar</button></div></div>
   <div class="it-contas">${contas.map(c => `<button class="${IT.conta === c ? "on" : ""}" onclick="IT.conta=${js(c)};IT.st='';redesenhar()">
     ${itAv(c)}<span>@${esc(c)}${c === ativo ? `<small>perfil em uso</small>` : ""}</span>${esperando(c) ? `<b class="novo" title="${esperando(c)} esperando resposta">${esperando(c)}</b>` : ""}</button>`).join("")}</div>

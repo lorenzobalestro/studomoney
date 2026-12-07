@@ -45,8 +45,17 @@ CONTAS = {
 
 # Linhas da DM (cada item vira uma linha).
 MENSAGEM = [
-    "Oii amg, vi teu comentário 👀 já viu meu site? provaoculta.com",
+    "Já viu meu site na bio amg?",
 ]
+# Resposta pública no comentário, depois que a DM foi.
+RESPOSTA_COMENTARIO = "te chamei na dm amg!"
+
+# NUNCA mandar link pela DM (o link fica só na bio).
+assert not any(re.search(r"https?://|\.com|www\.", l) for l in MENSAGEM), "link na DM é proibido"
+
+# Respostas automáticas DESLIGADAS (pedido do usuário em 2026-12-07): o bot só lê
+# comentários e DMs pra aba Interações. Pra voltar a mandar DM/responder, mude pra True.
+ENVIAR = False
 
 REELS_OLHADOS = 15          # últimos posts/reels de cada conta
 DIAS_MAX = 3                # só comentários dos últimos N dias
@@ -208,6 +217,35 @@ def abrir_conversa(page, destino):
     page.wait_for_timeout(800)
     page.wait_for_timeout(1000)
     page.locator('div[role="dialog"]').get_by_role("button", name=re.compile(r"^(Conversa|Bate-papo|Conversar|Chat|Avançar|Next)$")).first.click(timeout=15000)
+
+
+def responder_comentario(page, reel, usuario, texto):
+    """Responde no próprio reel o comentário de @usuario (botão Responder do comentário)."""
+    page.goto(reel, wait_until="domcontentloaded")
+    page.wait_for_timeout(random.randint(5000, 7000))
+    ok = page.evaluate("""(u) => {
+        const links = [...document.querySelectorAll(`a[href="/${u}/"]`)];
+        for (const a of links) {
+            let el = a;
+            for (let i = 0; i < 8 && el; i++, el = el.parentElement) {
+                const b = [...el.querySelectorAll('span,div[role=button],button')]
+                    .find(x => /^(Responder|Reply)$/.test((x.textContent || '').trim()));
+                if (b) { b.click(); return true; }
+            }
+        }
+        return false;
+    }""", usuario)
+    if not ok:
+        raise RuntimeError("não achei o comentário pra responder")
+    page.wait_for_timeout(random.randint(1200, 2000))
+    caixa = page.locator('textarea').first
+    caixa.wait_for(timeout=15000)
+    caixa.click()
+    page.keyboard.press("End")
+    page.keyboard.type(texto, delay=random.randint(40, 90))
+    page.wait_for_timeout(random.randint(800, 1500))
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(random.randint(3000, 4500))
 
 
 def mandar_dm(page, destino):
@@ -375,7 +413,7 @@ def rodar_conta(p, conta, seco, estado, it, so_ler=False):
         salvar_interacoes(it)
         novos = [c for c in achados
                  if c["id"] not in ja["comentarios"] and c["usuario"] not in ja["usuarios"]]
-        if so_ler:
+        if so_ler or not ENVIAR:
             novos = []
         log(f"{conta}: {len(novos)} comentário(s) novo(s) com teste")
         enviados = 0
@@ -390,6 +428,13 @@ def rodar_conta(p, conta, seco, estado, it, so_ler=False):
                 mandar_dm(page, c["usuario"])
                 log(f"  DM enviada pra @{c['usuario']}")
                 marcar_comentario(it, c["id"], "respondido", "DM automática enviada")
+                if c.get("reel"):
+                    try:
+                        responder_comentario(page, c["reel"], c["usuario"], RESPOSTA_COMENTARIO)
+                        log(f"  respondi o comentário de @{c['usuario']}")
+                        it["comentarios"][c["id"]]["obs"] = "DM enviada e comentário respondido"
+                    except Exception as e:  # noqa: BLE001
+                        log(f"  não respondi o comentário de @{c['usuario']}: {str(e).splitlines()[0]}")
                 ja["usuarios"].append(c["usuario"])
                 enviados += 1
             except Exception as e:  # noqa: BLE001

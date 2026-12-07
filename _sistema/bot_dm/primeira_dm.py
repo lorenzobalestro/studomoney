@@ -9,8 +9,12 @@ from playwright.sync_api import sync_playwright
 import bot_dm
 
 TEXTO = [
-    "Oii amg, tudo bem? 😊 já viu meu site? provaoculta.com",
+    "Oii amg, tudo bem? 😊 já viu meu site na bio?",
 ]
+
+
+# NUNCA mandar link pela DM (o link fica só na bio).
+assert not any(re.search(r"https?://|\.com|www\.", l) for l in TEXTO), "link na DM é proibido"
 
 
 def main(conta):
