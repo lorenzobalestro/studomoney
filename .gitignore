@@ -42,3 +42,7 @@ _sistema/bot_dm/interacoes.json
 _sistema/bot_dm/interacoes.tmp
 _sistema/estudio/ugc.json
 _sistema/bot_dm/auto_*.png
+
+# Bot do TikTok (cada PC tem o seu)
+_sistema/tiktok/config.json
+_sistema/tiktok/estado.json

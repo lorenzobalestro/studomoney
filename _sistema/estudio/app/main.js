@@ -1,5 +1,5 @@
 // Estudio de Recortes: janela nativa (Electron). Liga o servidor Python e mostra a interface.
-const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, session } = require("electron");
 const { spawn } = require("child_process");
 const path = require("path");
 const http = require("http");
@@ -73,6 +73,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.on("second-instance", () => { if (janela && janela.isVisible()) { if (janela.isMinimized()) janela.restore(); janela.focus(); } });
 app.setAppUserModelId("Estudio.Recortes");
 app.whenReady().then(async () => {
+  // aba Modelos: service worker/cache velho do Pinterest trava o webview (tela cinza). Limpa só isso; o login (cookies) fica.
+  try { await session.fromPartition("persist:pinterest").clearStorageData({ storages: ["serviceworkers", "cachestorage"] }); } catch {}
   mostrarSplash(); await ligarServidor(); criarJanela();
   // vigia: mantém o servidor vivo enquanto a janela existe (e religa se ele cair)
   let falhas = 0;

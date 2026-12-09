@@ -1,0 +1,26 @@
+{
+  "_como_funciona": "Cada cena vira 'por_cena' capas (1 ou 2). Base vai antes de toda cena. Estilo tirado dos vídeos da Flavinha: print de vídeo de selfie com a câmera frontal, de perto, em casa, luz natural. As últimas cenas são só corpo, sem rosto. Se a IA recusar uma cena, tenta 1 vez de novo numa conversa nova com o texto 'reserva' (mais neutro).",
+  "base": "Edite esta foto: mesma mulher (mesmo cabelo, cor e corte de cabelo, tom de pele). NÃO copie pose, roupa nem fundo da original. Tem que parecer um print de vídeo de selfie tirado com a câmera frontal do celular, bem de perto, em casa, luz natural comum, foto amadora, pele real com textura, cores naturais, leve ruído de celular, enquadramento meio torto. NÃO é foto no espelho: não aparece espelho nem o celular na foto. Visual chamativo e provocante de balada/instagram, roupa justa e curta, mulher adulta confiante, mas sem nudez. Vertical 9:16, sem texto, sem marca d'água.",
+  "segunda": "Faça outra versão dessa mesma cena com a mesma mulher, mudando um pouco a pose, o ângulo da câmera e a expressão. Mesmo estilo, sem texto.",
+  "cenas": [
+    {
+      "foto": "refs_capas/ref1_vestido.jpg",
+      "texto": "Use a PRIMEIRA foto para o rosto, cabelo e tom de pele da mulher. A SEGUNDA foto é só referência do TIPO de foto (ângulo e jeito), NÃO copie ela: crie uma foto NOVA e diferente. Mesma ideia: câmera frontal do celular segurada baixo e inclinada, de baixo pra cima e de lado, rosto quase todo fora do quadro aparecendo só boca e queixo, corpo de lado com o braço esticado. Mas MUDE: roupa diferente (vestido justo curto preto de alcinha fina, decotado), lugar diferente (quarto com guarda-roupa e cama ao fundo), outra luz e outro enquadramento. Luz amarelada de casa, leve borrão de movimento, cara de print de vídeo de stories. Formato vertical 9:16. Foto amadora e real de celular, pele real com textura, nada de cara de IA, sem nenhum texto, legenda ou marca d'água."
+    },
+    {
+      "foto": "refs_capas/ref2_cabelo.jpg",
+      "texto": "Use a PRIMEIRA foto para a cor e o tipo de cabelo da mulher (cabelo IGUAL ao da primeira foto, mesma cor). A SEGUNDA foto é só referência do TIPO de foto (ângulo e jeito), NÃO copie ela: crie uma foto NOVA e diferente. Mesma ideia: câmera frontal bem de perto, muito inclinada, de cima pra baixo sobre o ombro, rosto NÃO aparece, cabelo comprido solto ocupando a diagonal da foto. Mas MUDE: blusa diferente (top branco de alcinha justo com decote), colar dourado fino, fundo diferente (sala com sofá e luz de abajur desfocados). Luz fraca de casa, borrão de movimento, cara de print de vídeo de stories. Formato vertical 9:16. Foto amadora e real de celular, pele real com textura, nada de cara de IA, sem nenhum texto, legenda ou marca d'água."
+    },
+    {
+      "texto": "Use esta foto só para o rosto, cabelo e tom de pele da mulher. Crie uma foto nova dela de corpo inteiro, em pé, tirada por uma amiga com celular: terraço de prédio à noite, guarda-corpo de vidro e luzes da cidade desfocadas atrás, duas ou três amigas desfocadas de lado de costas; pose em pé com pernas levemente cruzadas, uma mão mexendo no cabelo, a outra solta, sorriso de canto olhando pra câmera; cropped branco de alcinha fina justo e decotado, minissaia preta justa com fenda lateral, bolsinha preta no ombro, brinco de argola dourado, colar fino, pulseiras finas, sandália de salto branca de tiras; maquiagem de balada com delineado e gloss; flash do celular/luz noturna, chão de porcelanato. Formato vertical 9:16. Foto amadora e real de celular, pele real com textura, nada de cara de IA, sem nenhum texto, legenda ou marca d'água."
+    },
+    {
+      "texto": "Use esta foto só para o rosto, cabelo e tom de pele da mulher. Crie uma selfie nova com a câmera frontal bem de perto, de frente, na altura dos olhos: rosto ocupando quase a tela toda, do topo da cabeça até o colo; lábios em biquinho mandando beijo com gloss rosado, olhando direto pra câmera; blush rosado, cílios marcados; cabelo liso solto caindo dos dois lados do rosto; top preto de renda decote V, colar fino dourado com pingentinhos; fundo de apartamento claro desfocado com um quadro na parede; luz natural de dia, cara de print de vídeo de stories. Formato vertical 9:16. Foto amadora e real de celular, pele real com textura, nada de cara de IA, sem nenhum texto, legenda ou marca d'água."
+    },
+    {
+      "texto": "Use esta foto só para o rosto, cabelo e tom de pele da mulher. Crie uma selfie nova com a câmera frontal de baixo pra cima, um pouco de lado, braço esticado aparecendo na borda direita; cabeça levemente inclinada, olhar meio de lado pra câmera, boca fechada com sorriso discreto de canto, expressão confiante; cabelo solto volumoso caindo de um lado; regata canelada vinho de alcinha fina decotada, colar fino de prata com pingente oval brilhante; fundo de teto branco e parede clara do quarto, janela com luz natural de dia no canto esquerdo. Formato vertical 9:16. Foto amadora e real de celular, pele real com textura, nada de cara de IA, sem nenhum texto, legenda ou marca d'água."
+    }
+  ],
+  "por_cena": 1,
+  "reserva": "Edite esta foto mantendo só o rosto e o cabelo desta pessoa. Crie uma foto casual nova do dia a dia, com outra pose e outro lugar, estilo stories do Instagram, vertical 9:16, sem texto, roupa comum. Cena:"
+}

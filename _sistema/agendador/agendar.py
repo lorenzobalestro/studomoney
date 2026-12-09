@@ -37,17 +37,40 @@ def entrar(pg):
         pg.wait_for_timeout(12000)
 
 
+def miniatura(pg, video):
+    """Põe o 1º quadro do vídeo (a foto de capa) como miniatura, senão o Meta escolhe um quadro do chat."""
+    img = AQUI / "_miniatura.jpg"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.05", "-i", video, "-frames:v", "1", "-q:v", "2", str(img)],
+                   check=True)
+    rx = re.compile("^(Carregar imagem|Upload image)$")
+    pg.get_by_text(rx).first.click()  # aba
+    pg.wait_for_timeout(1500)
+    with pg.expect_file_chooser() as fc:
+        pg.get_by_text(rx).last.click()  # link da área de envio
+    fc.value.set_files(str(img))
+    pg.wait_for_timeout(4000)
+    sv = pg.get_by_role("button", name=re.compile("^(Salvar|Save|Concluir|Done|Aplicar|Apply)$"))
+    if sv.count():
+        sv.last.click()
+        pg.wait_for_timeout(2000)
+
+
 def agendar_um(pg, curto, item, texto):
     b, a = reprogramar.IDS[curto]
     pg.goto(f"https://business.facebook.com/latest/reels_composer?asset_id={a}&business_id={b}")
     botao = pg.get_by_text(re.compile("^(Adicionar vídeo|Add Video)$")).first
     botao.wait_for(timeout=60000)
     pg.wait_for_timeout(2000)
+    fechar = pg.get_by_role("button", name="Fechar", exact=True)  # camada de boas-vindas que às vezes cobre o composer
+    if fechar.count() and fechar.first.is_visible():
+        fechar.first.click(force=True)
+        pg.wait_for_timeout(2000)
     with pg.expect_file_chooser() as fc:
         botao.click()
     fc.value.set_files(item["path"])
     pg.get_by_text("100%").first.wait_for(timeout=240000)
     pg.wait_for_timeout(2000)
+    miniatura(pg, item["path"])
     # legenda (caixa de texto editável)
     caixa = pg.locator("[contenteditable=true]").first
     caixa.click()

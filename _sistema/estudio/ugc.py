@@ -1,4 +1,4 @@
-"""UGC: vídeos da "atendente" (modelo feita no Muse da Meta) para os perfis.
+"""UGC: vídeos da "atendente" (modelo feita no Muse, muse.ai) para os perfis.
 
 Cada projeto tem um chat próprio com o Claude (claude -p, --resume) para montar roteiro e
 prompt do Muse juntos. O Claude altera o projeto chamando POST /api/ugc/salvar.

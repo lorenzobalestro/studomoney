@@ -382,7 +382,7 @@ def _janela_na_tela(d):
         pass
 
 
-def abrir_conta(conta, onde="perfil"):
+def abrir_conta(conta, onde="perfil", texto=""):
     if not CHROME_EXE:
         raise RuntimeError("Não achei o Google Chrome instalado")
     if conta not in [p["nome"] for p in dados["perfis"]]:
@@ -391,17 +391,51 @@ def abrir_conta(conta, onde="perfil"):
     d.mkdir(parents=True, exist_ok=True)
     url = {"perfil": f"https://www.instagram.com/{conta}/", "dm": "https://www.instagram.com/direct/inbox/",
            "business": "https://business.facebook.com/latest/content_calendar",
-           "muse": "https://www.meta.ai/"}.get(onde, f"https://www.instagram.com/{conta}/")
+           "muse": "https://muse.ai/"}.get(onde, f"https://www.instagram.com/{conta}/")
     if _bot_usando(d):
         raise RuntimeError(f"O robô está usando @{conta} agora (lendo comentários/DM ou agendando). "
                            "Espera 1 ou 2 minutos e clica de novo.")
     _janela_na_tela(d)
     # posição explícita: o bot abre esse mesmo perfil escondido fora da tela e o Chrome guardaria essa posição
+    # porta fixa por conta: se o Chrome dessa conta já estiver aberto (aberto pelo app), dá pra conectar nele igual
+    porta = 9300 + [p["nome"] for p in dados["perfis"]].index(conta)
+    extra = [f"--remote-debugging-port={porta}"]
+    if onde == "muse" and texto:
+        threading.Thread(target=_muse_escrever, args=(porta, texto), daemon=True).start()
     subprocess.Popen([str(CHROME_EXE), f"--user-data-dir={d}", "--no-first-run", "--no-default-browser-check",
-                      "--window-position=60,30", "--window-size=1300,950",
+                      "--window-position=60,30", "--window-size=1300,950", *extra,
                       "--new-window", url], creationflags=SEM_JANELA)
     atividade("voce", f"Abriu @{conta} no Chrome")
     return {"ok": True}
+
+
+def _muse_escrever(porta, texto):
+    """Escreve o prompt na caixa de mensagem do Muse (não envia). Se o Chrome da conta já estava aberto,
+    a porta não pega: aí fica só o prompt copiado pra colar."""
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            for _ in range(30):
+                try:
+                    br = p.chromium.connect_over_cdp(f"http://127.0.0.1:{porta}")
+                    break
+                except Exception:  # noqa: BLE001
+                    time.sleep(1)
+            else:
+                return
+            for _ in range(60):
+                pgs = [g for c in br.contexts for g in c.pages if "muse.ai" in g.url]
+                if pgs:
+                    break
+                time.sleep(1)
+            else:
+                return
+            caixa = pgs[-1].get_by_role("textbox", name="Mensagem").first
+            caixa.wait_for(timeout=60000)
+            caixa.click()
+            pgs[-1].keyboard.insert_text(texto)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def lista_musicas():
@@ -636,6 +670,62 @@ def separar_proximo_lote(conta):
               + (f" (só havia {len(proximos)} na ordem)" if len(proximos) < LOTE else ""))
 
 
+# ----- Bot do TikTok no S20 (_sistema/tiktok): roda as sessões do dia nos horários sorteados -----
+sys.path.insert(0, str(SIS / "tiktok"))
+import tiktok_bot as tt  # noqa: E402
+tt_proc = [None]
+
+
+def tt_rodando():
+    pr = tt_proc[0]
+    return bool(pr and pr.poll() is None)
+
+
+def tt_iniciar(conta, minutos=None, i=None):
+    if tt_rodando():
+        raise ValueError("O bot já está rodando uma conta. Espere terminar ou pare.")
+    args = [sys.executable, str(SIS / "tiktok" / "tiktok_bot.py"), conta] + ([str(minutos)] if minutos else [])
+    tt_proc[0] = subprocess.Popen(args, cwd=str(SIS / "tiktok"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if i is not None:
+        tt.marcar(i, "rodando")
+        def fim(pr=tt_proc[0], i=i):
+            tt.marcar(i, "feito" if pr.wait() == 0 else "erro")
+        threading.Thread(target=fim, daemon=True).start()
+    return {"ok": True}
+
+
+def vigiar_tiktok():
+    while True:
+        try:
+            if tt.config()["ligado"] and not tt_rodando():
+                prox = tt.proxima()
+                if prox:
+                    i, s = prox
+                    tt_iniciar(s["conta"], s["min"], i)
+        except Exception as e:  # noqa: BLE001
+            print("vigiar_tiktok:", e, file=sys.stderr)
+        time.sleep(30)
+
+
+def tt_ver():
+    return {"config": tt.config(), "estado": tt.planejar(), "rodando": tt_rodando()}
+
+
+def tt_parar():
+    pr = tt_proc[0]
+    if pr and pr.poll() is None:
+        subprocess.run(["taskkill", "/PID", str(pr.pid), "/T", "/F"], capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    tt.status()
+    tt.logar("Você parou o bot")
+    try:
+        tt.sh("input", "keyevent", "KEYCODE_HOME")
+    except Exception:  # noqa: BLE001
+        pass
+    return {"ok": True}
+
+
 def vigiar_agendados():
     while True:
         try:
@@ -719,6 +809,123 @@ def lista_interacoes():
     coms.sort(key=lambda c: c.get("quando") or c.get("visto_em") or 0, reverse=True)
     return {"atualizado": d.get("atualizado") or 0, "contas": d.get("contas") or {},
             "comentarios": coms, "mensagens": msgs}
+
+
+RODADA = SIS / "bot_dm" / "rodada.json"
+bot_proc = [None]
+
+
+def bot_status():
+    """Rodada rápida do bot de DM (botão em Interações): progresso e fim previsto."""
+    try:
+        d = json.loads(RODADA.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    pr = bot_proc[0]
+    vivo = bool(pr and pr.poll() is None)
+    if not vivo and d.get("pid") and not d.get("acabou"):  # servidor religou no meio: confere o processo pelo pid
+        try:
+            import psutil
+            vivo = psutil.pid_exists(d["pid"]) and "python" in psutil.Process(d["pid"]).name().lower()
+        except Exception:  # noqa: BLE001
+            vivo = False
+    d["rodando"] = vivo
+    d["agora"] = time.time()
+    return d
+
+
+def bot_rodar():
+    if bot_status()["rodando"]:
+        raise ValueError("O bot já está rodando.")
+    RODADA.unlink(missing_ok=True)
+    bot_proc[0] = subprocess.Popen([sys.executable, str(SIS / "bot_dm" / "bot_dm.py"), "--rapido", "--ler"],
+                                   cwd=str(SIS / "bot_dm"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    atividade("voce", "Rodou a leitura do bot em todas as contas")
+    return {"ok": True}
+
+
+CAPAS_ST = AQUI / "capas_status.json"
+capas_proc = [None]
+
+
+def capas_status():
+    """Geração de capas no Gemini (tela Modelos: arrastar a foto da modelo)."""
+    try:
+        d = json.loads(CAPAS_ST.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    pr = capas_proc[0]
+    d["rodando"] = bool(pr and pr.poll() is None)
+    d["falha"] = d.pop("erro", "")  # "erro" na resposta faz o app achar que a chamada falhou
+    return d
+
+
+def chrome_capas_aberto():
+    """Chrome do perfil FIDEStu/gemini (o das capas) aberto fora da geração, ex.: janela de login."""
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                            "(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -like '*FIDEStu\\gemini*' }).Count"],
+                           capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return int((r.stdout or "0").strip() or 0) > 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def capas_parar():
+    pr = capas_proc[0]
+    if pr and pr.poll() is None:
+        subprocess.run(["taskkill", "/PID", str(pr.pid), "/T", "/F"], capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        d = json.loads(CAPAS_ST.read_text(encoding="utf-8"))
+        d.update(acabou=1, erro="Você parou a geração.")
+        CAPAS_ST.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+    atividade("voce", "Parou a geração de capas")
+    return {"ok": True}
+
+
+def capas_gerar(p):
+    if capas_status()["rodando"]:
+        raise ValueError("Já tem capas sendo geradas. Espere terminar.")
+    pf = next((x for x in dados["perfis"] if x["id"] == p.get("perfil")), None)
+    if not pf:
+        raise ValueError("Escolha o perfil da modelo.")
+    import base64, urllib.request
+    if chrome_capas_aberto():
+        raise ValueError("O Chrome das capas está aberto (janela de login). Feche ele e clique em Gerar de novo.")
+    if p.get("rel"):  # gerar de novo com a foto da modelo que já está salva
+        dado = caminho(p["rel"]).read_bytes()
+    elif p.get("b64"):
+        dado = base64.b64decode(p["b64"].split(",", 1)[-1])
+    elif p.get("url"):
+        req = urllib.request.Request(p["url"], headers={"User-Agent": "Mozilla/5.0"})
+        dado = urllib.request.urlopen(req, timeout=30).read()
+    else:
+        raise ValueError("Solte uma foto.")
+    if len(dado) < 5000:
+        raise ValueError("Essa imagem é muito pequena. Abra o pin e arraste a foto grande.")
+    modelo = BASE / pf["capas"][1]
+    modelo.mkdir(parents=True, exist_ok=True)
+    if p.get("rel"):  # mesma foto de antes: não cria cópia nova
+        ref = caminho(p["rel"])
+    else:
+        ref = modelo / f"referencia_{time.strftime('%Y%m%d_%H%M%S')}.jpg"
+        ref.write_bytes(dado)
+    CAPAS_ST.unlink(missing_ok=True)
+    capas_proc[0] = subprocess.Popen([sys.executable, str(AQUI / "gerar_capas.py"), str(ref), str(BASE / pf["capas"][0]), str(CAPAS_ST)],
+                                     cwd=str(AQUI), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    atividade("voce", f"Mandou gerar as capas da modelo do perfil {pf['nome']}")
+    return {"ok": True, "perfil": pf["nome"]}
+
+
+def capas_login():
+    subprocess.Popen([sys.executable, str(AQUI / "gerar_capas.py"), "--login"], cwd=str(AQUI),
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return {"ok": True}
 
 
 def interacoes_pendentes():
@@ -1062,7 +1269,7 @@ def estado():
         "agendados": [{k: a.get(k, "") for k in ("i", "conta", "arquivo", "data", "hora", "status", "criado_em", "postado_em")}
                       for a in lista_agendados(False)],
         "stats": {
-            "videos": len(vids), "separados": sum(1 for v in vids if v["separado"]), "postados": sum(len(lista_videos(True, pf)) for pf in dados["perfis"]), "bons": sum(1 for v in vids if v["marca"] == "bom"),
+            "videos": len(vids), "separados": sum(1 for v in vids if v["separado"]), "postados": len(lista_videos(True)), "bons": sum(1 for v in vids if v["marca"] == "bom"),
             "ruins": sum(1 for v in vids if v["marca"] == "ruim"),
             "capas": len(lista_capas()), "conversas": sum(1 for c in convs if c["ativa"]),
             "conversas_total": len(convs), "musicas": len(lista_musicas()),
@@ -1139,6 +1346,14 @@ class H(BaseHTTPRequestHandler):
                 return self._arquivo(caminho(caminho_url[7:]))
             if caminho_url == "/api/thumb":
                 return self._arquivo(miniatura(q["f"], float(q.get("t", 1.5)), int(q.get("w", 320))), "image/jpeg", cache=True)
+            if caminho_url == "/api/capas/modelo":  # aba Modelos: foto de referência + capas de um perfil
+                pf = next((x for x in dados["perfis"] if x["id"] == q.get("perfil")), None)
+                if not pf:
+                    return self._json({"ref": "", "capas": []})
+                cap, mod = BASE / pf["capas"][0], BASE / pf["capas"][1]
+                imgs = lambda d: sorted((f for f in d.glob("*") if f.suffix.lower() in IMG), key=lambda f: f.stat().st_mtime) if d.exists() else []
+                refs = imgs(mod)
+                return self._json({"ref": rel(refs[-1]) if refs else "", "capas": [rel(f) for f in reversed(imgs(cap))]})
             if caminho_url == "/api/ping":
                 ultimo_ping[0] = time.time()
                 return self._json({"ok": True, "app": "estudio", "versao": versao()})
@@ -1146,8 +1361,7 @@ class H(BaseHTTPRequestHandler):
                      "/api/musicas": lista_musicas, "/api/videos": lista_videos, "/api/postados": lambda: [v for pf in dados["perfis"] for v in lista_videos(True, pf)], "/api/legendas": legendas,
                      "/api/biblioteca": lista_biblioteca, "/api/chat": chat.ver, "/api/agendados": lista_agendados,
                      "/api/automacoes": lista_automacoes, "/api/aprovar": lista_aprovar, "/api/contas": lista_contas,
-                     "/api/chat/conta": chat.conta, "/api/celular": celular.estado,
-                     "/api/ugc": ugc.ver, "/api/interacoes": lista_interacoes}
+                     "/api/chat/conta": chat.conta, "/api/celular": celular.estado, "/api/ugc": ugc.ver, "/api/interacoes": lista_interacoes, "/api/bot": bot_status, "/api/capas/status": capas_status, "/api/tiktok": tt_ver}
             if caminho_url in rotas:
                 return self._json(rotas[caminho_url]())
             self._json({"erro": "não achei"}, 404)
@@ -1172,16 +1386,16 @@ class H(BaseHTTPRequestHandler):
             self._json({"erro": str(e)}, 400)
 
     def rota_post(self, u, p):
-        if u == "/api/perfis/trocar":
-            if p.get("id") not in {x["id"] for x in dados["perfis"]}:
-                raise ValueError("Perfil não existe.")
-            dados["perfil"] = p["id"]
         if u == "/api/chat/entrar":
             return chat.entrar()
         if u == "/api/chat/sair":
             return chat.sair()
         if u == "/api/celular/abrir":
             return celular.abrir()
+        if u == "/api/perfis/trocar":
+            if p.get("id") not in {x["id"] for x in dados["perfis"]}:
+                raise ValueError("Perfil não existe.")
+            dados["perfil"] = p["id"]
             atividade("voce", f"Trocou para o perfil {perfil()['nome']}")
             return None
         if u == "/api/perfis/criar":
@@ -1207,6 +1421,28 @@ class H(BaseHTTPRequestHandler):
             dados["perfis"].remove(alvo)  # so tira da lista; as pastas e arquivos ficam
             atividade("voce", f"Tirou o perfil {alvo['nome']} da lista (arquivos mantidos)")
             return None
+        if u == "/api/capas/gerar":
+            return capas_gerar(p)
+        if u == "/api/tiktok/config":
+            c = tt.config()
+            c.update({k: p[k] for k in tt.PADRAO if k in p})
+            tt.gravar(tt.CONFIG, c)
+            if p.get("replanejar"):
+                tt.planejar(forcar=True)
+            elif "contas" in p or p.get("ligado"):
+                tt.ajustar_plano()
+            atividade("voce", f"Bot TikTok: {'ligou' if c['ligado'] else 'desligou'} / ajustou")
+            return tt_ver()
+        if u == "/api/tiktok/rodar":
+            return tt_iniciar(p["conta"], p.get("minutos"))
+        if u == "/api/tiktok/parar":
+            return tt_parar()
+        if u == "/api/capas/parar":
+            return capas_parar()
+        if u == "/api/capas/login":
+            return capas_login()
+        if u == "/api/bot/rodar":
+            return bot_rodar()
         if u == "/api/gerar":
             return gerar(p)
         if u == "/api/videos/refazer":
@@ -1367,7 +1603,7 @@ class H(BaseHTTPRequestHandler):
         if u == "/api/chat/apagar":
             return chat.apagar(p.get("id"))
         if u == "/api/contas/abrir":
-            return abrir_conta(p.get("conta"), p.get("onde", "perfil"))
+            return abrir_conta(p.get("conta"), p.get("onde", "perfil"), p.get("texto") or "")
         if u == "/api/aprovar":
             return aprovar(p.get("nomes") or [])
         if u == "/api/rejeitar":
@@ -1387,6 +1623,7 @@ def iniciar(porta):
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=vigiar_agendados, daemon=True).start()
+    threading.Thread(target=vigiar_tiktok, daemon=True).start()
     threading.Thread(target=_aquecer, daemon=True).start()
     return srv
 

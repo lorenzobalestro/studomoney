@@ -18,6 +18,7 @@ const P = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   lixo: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   abrir: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1M3 7v10a2 2 0 0 0 2 2h12l4-8H8l-3 8"/>',
+  celular: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   refazer: '<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/>',
   baixar: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   busca: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -156,12 +157,13 @@ const MENU = [
   ["contas", "Contas", "perfil"],
   ["interacoes", "Interações", "conversa", () => { const n = S.estado?.stats.interacoes; return n ? `<b class="novo" title="${n} conversa(s) esperando resposta">${n}</b>` : ""; }],
   ["modelos", "Modelos", "imagem"],
+  ["tiktok", "Bot TikTok", "celular"],
   ["ugc", "UGC · Atendente", "olho", () => { const n = (U.d?.projetos || []).filter(x => x.status === "aprovado").length; return n || ""; }],
   ["Biblioteca"],
   ["prontos", "Vídeos prontos", "filme", () => S.estado?.stats.videos ?? ""],
   ["separar", "Para postar", "baixar", () => S.estado?.stats.separados || ""],
   ["postados", "Postados", "ok", () => S.estado?.stats.postados || ""],
-  ["agendados", "Agendados", "calendario", () => { const n = agNovos(); return n ? `<b class="novo" title="${n} novidade(s)">${n}</b>` : (S.estado?.agendados || []).filter(a => a.status === "agendado").length || ""; }],
+  ["agendados", "Agendados", "calendario", () => { const n = agNovos(); return n ? `<b class="novo" title="${n} novidade(s)">${n}</b>` : (S.estado?.agendados || []).filter(a => a.status === "agendado" && a.conta === contaAtual()).length || ""; }],
   ["conversas", "Conversas", "conversa", () => S.estado ? `${S.estado.stats.conversas}/${S.estado.stats.conversas_total}` : ""],
   ["aprovar", "Aprovar conversas", "ok", () => { const n = S.estado?.stats.aprovar; return n ? `<b class="novo" title="${n} esperando aprovação">${n}</b>` : ""; }],
   ["capas", "Capas", "imagem", () => S.estado?.stats.capas ?? ""],
@@ -683,21 +685,18 @@ async function postar(rels, sim) {
   rels.forEach(x => SEL.delete(x)); fecharModal();
   await TELAS[S.rota](); atualizar();
 }
+const contaAtual = () => S.estado?.perfil?.nome || "";
 let contaP = "";
 TELAS.postados = async (so) => {
   if (!so) S.videos = await api("/api/postados");
-  const contas = [...new Set(S.videos.map(v => v.conta))];
-  let vs = [...S.videos].filter(v => !contaP || v.conta === contaP).sort((a, b) => (b.postado || 0) - (a.postado || 0));
+  contaP = contaAtual();
+  let vs = [...S.videos].filter(v => v.conta === contaP).sort((a, b) => (b.postado || 0) - (a.postado || 0));
   vs = filtra(vs, v => v.nome + v.pasta + v.legenda + v.musica);
   S.listaAtual = vs.map(v => v.rel);
   const dia = t => new Date(t * 1000).toLocaleDateString("pt-BR");
   $("#tela").innerHTML = `
-  <div class="tit"><div><h1>Postados</h1><p>Vídeos que você já postou, de todas as contas. Eles ficam fora dos prontos (e do embaralhar) até você devolver.</p></div>
-    <div class="acoes">${vs.length ? `<button class="btn" onclick="devolverTodos()">${ic("refazer")}Devolver ${contaP ? "os desta conta" : "todos"} para os prontos</button>` : ""}</div></div>
-  <div class="filtros">
-    <span class="chip ${!contaP ? "on" : ""}" onclick="contaP='';redesenhar()">Todas<span class="n">${S.videos.length}</span></span>
-    ${contas.map(c => `<span class="chip ${contaP === c ? "on" : ""}" onclick="contaP=${js(c)};redesenhar()">${esc(c)}<span class="n">${S.videos.filter(v => v.conta === c).length}</span></span>`).join("")}
-  </div>
+  <div class="tit"><div><h1>Postados</h1> <p>Vídeos que @${esc(contaP)} já postou. Eles ficam fora dos prontos (e do embaralhar) até você devolver.</p></div>
+    <div class="acoes">${vs.length ? `<button class="btn" onclick="devolverTodos()">${ic("refazer")}Devolver todos para os prontos</button>` : ""}</div></div>
   <div class="grade">${vs.map(v => `
     <div class="item" onclick="abrirVideo(${js(v.rel)})"><div class="tela"><img loading="lazy" src="${thumb(v.rel, 1.2, 320)}"></div>
       <div class="canto"><span class="etiq bom">Postado ${dia(v.postado)}</span></div>
@@ -705,7 +704,7 @@ TELAS.postados = async (so) => {
       <div class="rod"><b>${esc(v.nome)}</b><small>${esc(v.conta)} · ${esc(v.pasta || "soltos")}</small></div></div>`).join("") || `<div class="vazio">${ic("ok")}Nenhum vídeo postado ainda. Abra um vídeo pronto e clique em "Já postei este".</div>`}</div>`;
 };
 async function devolverTodos() {
-  const vs = S.videos.filter(v => !contaP || v.conta === contaP);
+  const vs = S.videos.filter(v => v.conta === contaP);
   if (!await dialogo({ titulo: "Devolver para os prontos?", texto: `Os ${vs.length} vídeo(s) postados${contaP ? " de " + contaP : ""} voltam para os prontos e entram de novo no embaralhar.`, ok: "Devolver" })) return;
   postar(vs.map(v => v.rel), false);
 }
@@ -730,7 +729,7 @@ const agChave = a => [a.conta, a.arquivo, a.data, a.hora].join("|");
 const agLer = k => { try { return JSON.parse(localStorage[k] || "null"); } catch { return null; } };
 function agNovos() {
   const visto = agLer("agVisto"); if (!visto) return 0;
-  return (S.estado?.agendados || []).filter(a => visto[agChave(a)] !== a.status).length;
+  return (S.estado?.agendados || []).filter(a => a.conta === contaAtual() && visto[agChave(a)] !== a.status).length;
 }
 function agMarcarVisto() {
   localStorage.agVisto = JSON.stringify(Object.fromEntries((S.estado?.agendados || []).map(a => [agChave(a), a.status])));
@@ -750,10 +749,11 @@ function agAvisar() {
 }
 TELAS.agendados = async (so) => {
   if (!so) { AG.lista = await api("/api/agendados"); agMarcarVisto(); menu(); }
-  const contas = [...new Set(AG.lista.map(a => a.conta))].sort();
-  let vs = AG.lista.filter(a => (!AG.conta || a.conta === AG.conta) && (!AG.status || a.status === AG.status));
+  AG.conta = contaAtual();
+  const contas = [AG.conta];
+  let vs = AG.lista.filter(a => a.conta === AG.conta && (!AG.status || a.status === AG.status));
   vs = filtra(vs, a => a.arquivo + a.legenda + a.conta + a.obs);
-  const nSt = s => AG.lista.filter(a => (!AG.conta || a.conta === AG.conta) && a.status === s).length;
+  const nSt = s => AG.lista.filter(a => a.conta === AG.conta && a.status === s).length;
   const linha = a => {
     const [cls, ico, txt] = AG_ST[a.status] || ["", "info", a.status];
     return `<div class="linha" style="cursor:pointer" title="${esc(a.legenda)}" onclick="abrirAgendado(${a.i})">
@@ -772,16 +772,13 @@ TELAS.agendados = async (so) => {
       }).join("")}</div>`;
   }).join("");
   $("#tela").innerHTML = `
-  <div class="tit"><div><h1>Agendados</h1><p>Reels que o Claude agendou no Instagram pelo Meta Business Suite, por conta e por dia. Passou do horário, conta como postado.</p></div>
+  <div class="tit"><div><h1>Agendados</h1><p>Reels de @${esc(AG.conta)} agendados no Instagram pelo Meta Business Suite, por dia. Passou do horário, conta como postado.</p></div>
     <div class="acoes"><button class="btn" onclick="TELAS.agendados()">${ic("refazer")}Atualizar</button></div></div>
   <div id="autoCard">${autoCard()}</div>
   <div class="filtros">
-    <span class="chip ${!AG.conta ? "on" : ""}" onclick="AG.conta='';redesenhar()">Todas<span class="n">${AG.lista.length}</span></span>
-    ${contas.map(c => `<span class="chip ${AG.conta === c ? "on" : ""}" onclick="AG.conta=${js(c)};redesenhar()">${esc(c)}<span class="n">${AG.lista.filter(a => a.conta === c).length}</span></span>`).join("")}
-    <span style="width:14px"></span>
     ${["agendado", "postado", "erro"].map(s => `<span class="chip ${AG.status === s ? "on" : ""}" onclick="AG.status=AG.status===${js(s)}?'':${js(s)};redesenhar()">${AG_ST[s][2]}<span class="n">${nSt(s)}</span></span>`).join("")}
   </div>
-  ${blocos || `<div class="vazio">${ic("calendario")}${AG.lista.length ? "Nada com esse filtro." : "Nenhum post agendado ainda. Quando o Claude agendar reels no Meta Business Suite, eles aparecem aqui."}</div>`}`;
+  ${blocos || `<div class="vazio">${ic("calendario")}${AG.lista.some(a => a.conta === AG.conta) ? "Nada com esse filtro." : "Nenhum post agendado ainda nesta conta. Quando o Claude agendar reels no Meta Business Suite, eles aparecem aqui."}</div>`}`;
 };
 // ----- automações (tarefas agendadas do Claude, em _sistema/automacoes.json) -----
 const AUTO_ST = { ok: ["bom", "OK"], erro: ["ruim", "Erro"], rodando: ["amar", "Rodando"], "nunca rodou": ["", "Nunca rodou"] };
@@ -820,7 +817,7 @@ function autoAlertaFechar() { localStorage.autoAlertaFechado = autoChave; autoAl
 function autoAlerta() {
   const el = $("#alertaAuto"); if (!el) return;
   const ps = autoProblemas();
-  const chave = autoChave = ps.map(t => t.id + (t.resultado || "") + (t.detalhe || "")).join("|");
+  const chave = autoChave = ps.map(t => t.id + (t.resultado || "")).join("|");
   const h = ps.length && localStorage.autoAlertaFechado !== chave ? `<div class="auto-alerta">${ic("alerta")}<div><b>${ps.length === 1 ? "Uma automação falhou" : `${ps.length} automações falharam`}</b>
     ${ps.map(t => `<span>${esc(t.titulo || t.id)}: ${t.resultado === "erro" ? `deu erro${t.detalhe ? " (" + esc(t.detalhe) + ")" : ""}` : `não roda há mais de 26 h (última ${esc(ha(autoQuando(t) / 1000).toLowerCase())})`}</span>`).join("")}
     <small>Para as automações rodarem, o app do Claude precisa ficar aberto e o PC ligado.</small></div>
@@ -851,6 +848,7 @@ function abrirAgendado(i) {
 // ----- modelos: Pinterest dentro do app (login fica salvo na sessão persist:pinterest) -----
 TELAS.modelos = async () => {
   $("#tela").innerHTML = "";
+  mdCapasLigar(); mdCapasTick();
   if ($("#mdWeb wv, #mdWeb webview")) return;
   if (!window.estudio && !navigator.userAgent.includes("Electron")) {
     $("#mdWeb").innerHTML = `<div class="vazio" style="padding:40px">O Pinterest só aparece aqui dentro abrindo pelo app FIDE Stu. <a href="https://br.pinterest.com" target="_blank">Abrir no navegador</a></div>`; return;
@@ -862,6 +860,99 @@ TELAS.modelos = async () => {
   w.src = "https://br.pinterest.com/";
   $("#mdWeb").appendChild(w);
 };
+// Painel da direita: perfil -> foto da modelo -> botão Gerar capas -> status ao vivo -> capas prontas
+const CP = { perfil: "", foto: null, timer: 0, st: {}, lista: { ref: "", capas: [] }, perfilGerando: "" };
+const MOTORES = { gemini: "Gemini", gpt: "ChatGPT" };
+function mdTempo(seg) { seg = Math.max(0, Math.round(seg)); return seg < 60 ? `${seg}s` : `${Math.floor(seg / 60)}min ${String(seg % 60).padStart(2, "0")}s`; }
+function mdStatusHtml() {
+  const st = CP.st || {};
+  if (!st.inicio && !st.rodando) return "";
+  const n = st.total || 8, f = st.feitas || 0, dec = (Date.now() / 1000) - (st.inicio || Date.now() / 1000);
+  const quem = (S.estado?.perfis || []).find(p => p.id === CP.perfilGerando)?.nome;
+  const mot = st.motores || {};
+  const linhas = Object.keys(MOTORES).map(k => `<div class="md-mot"><span class="md-dot ${/Parou|Falta/.test(mot[k] || "") ? "ruim" : /Terminou/.test(mot[k] || "") ? "ok" : st.rodando ? "vai" : ""}"></span>
+      <b>${MOTORES[k]}</b><span>${esc(mot[k] || (st.rodando ? "Esperando…" : "—"))}</span></div>`).join("");
+  const rec = (st.recusadas || []).length ? `<div class="md-st" style="color:#fbbf24">A IA recusou ${st.recusadas.length}: ${esc(st.recusadas.join(", "))}. Fotos/roupas mais comportadas costumam passar.</div>` : "";
+  if (st.rodando) return `<div class="md-card vai">
+      <div class="md-card-top"><b>Gerando capas${quem ? ` de ${esc(quem)}` : ""}</b><span>${f} de ${n} · ${mdTempo(dec)}</span></div>
+      <div class="md-barra-p"><i style="width:${Math.max(3, (f / n) * 100)}%"></i></div>${linhas}
+      ${rec}<button class="md-bt2 parar" onclick="mdParar()">Parar</button></div>`;
+  if (st.falha === "login") return `<div class="md-card ruim"><div class="md-card-top"><b>Não gerou: falta logar</b></div>
+      <div class="md-st">Falta login no ${(st.falta_login || ["Gemini", "ChatGPT"]).join(" e no ")}. Clique abaixo, entre na conta, feche a janela e clique em Gerar capas de novo.</div>
+      <button class="md-bt2" onclick="mdLogin()">Abrir pra logar</button></div>`;
+  if (st.falha && !f) return `<div class="md-card ruim"><div class="md-card-top"><b>Não gerou nenhuma capa</b></div><div class="md-st">${esc(st.falha)}</div>${linhas}${rec}</div>`;
+  return `<div class="md-card ok"><div class="md-card-top"><b>${f} de ${n} capas prontas${quem ? ` · ${esc(quem)}` : ""}</b></div>
+      ${st.falha ? `<div class="md-st">Algumas não saíram: ${esc(st.falha)}</div>` : ""}${rec}</div>`;
+}
+function mdCapasRender() {
+  const box = $("#mdCapas"); if (!box) return;
+  const ps = S.estado?.perfis || [], st = CP.st || {}, L = CP.lista;
+  if (!CP.perfil) CP.perfil = S.estado?.perfil?.id || ps[0]?.id || "";
+  const nome = ps.find(p => p.id === CP.perfil)?.nome || "";
+  const foto = CP.foto?.ver || (L.ref ? `/media/${encodeURI(L.ref)}` : "");
+  const pode = !!(CP.foto || L.ref) && !st.rodando;
+  box.innerHTML = `
+    <div><h3>Capas da modelo</h3><div class="md-sub">1. Escolha a conta · 2. Arraste a foto da modelo do Pinterest · 3. Gerar capas</div></div>
+    <div class="md-perfis">${ps.map(p => `<button class="${p.id === CP.perfil ? "on" : ""}" onclick="mdPerfil('${esc(p.id)}')">${esc(p.nome)}</button>`).join("")}</div>
+    <div class="md-solta" id="mdSolta">
+      ${foto ? `<img src="${esc(foto)}">` : `<div class="md-seta">⤓</div>`}
+      <div>${CP.foto ? "<b>Foto nova</b> · ainda não gerou" : foto ? "Modelo atual · arraste outra foto pra trocar" : `Arraste aqui a foto da modelo de <b>${esc(nome)}</b>`}</div>
+    </div>
+    <button class="md-gerar" ${pode ? "" : "disabled"} onclick="mdGerar()">${st.rodando ? "Gerando…" : `Gerar capas de ${esc(nome)}`}</button>
+    ${mdStatusHtml()}
+    <div class="md-tit2">Capas de ${esc(nome)} <small>${L.capas.length}</small></div>
+    ${L.capas.length ? `<div class="md-grade">${L.capas.map(r => `<div class="md-c ${(st.arquivos || []).some(a => r.endsWith(a)) ? "nova" : ""}" onclick="window.open('/media/${encodeURI(r)}')">
+        <img loading="lazy" src="${thumb(r, 0, 220)}"><button class="md-x" title="Remover capa" onclick="event.stopPropagation();mdTirar('${esc(r)}')">✕</button></div>`).join("")}</div>`
+      : `<div class="md-vazio">Nenhuma capa ainda.</div>`}`;
+  const z = $("#mdSolta");
+  z.addEventListener("dragover", e => { e.preventDefault(); z.classList.add("sobre"); });
+  z.addEventListener("dragleave", () => z.classList.remove("sobre"));
+  z.addEventListener("drop", mdCapasSoltar);
+}
+async function mdLista() {
+  try { CP.lista = await api("/api/capas/modelo?perfil=" + encodeURIComponent(CP.perfil)); } catch { CP.lista = { ref: "", capas: [] }; }
+}
+async function mdCapasTick() {
+  const antes = CP.st?.rodando;
+  try { CP.st = await api("/api/capas/status"); } catch { CP.st = {}; }
+  if (antes && !CP.st.rodando) aviso(CP.st.feitas ? `${CP.st.feitas} capas prontas` : "A geração parou sem capas", CP.st.feitas ? "ok" : "erro", 4000);
+  await mdLista(); mdCapasRender();
+  clearTimeout(CP.timer);
+  if (CP.st.rodando && $("#modelos") && !$("#modelos").hidden) CP.timer = setTimeout(mdCapasTick, 2000);
+}
+async function mdPerfil(id) { CP.perfil = id; CP.foto = null; await mdLista(); mdCapasRender(); }
+async function mdTirar(r) {
+  if (await tentar(() => api("/api/capas/remover", { rel: r }), "Capa removida")) { await mdLista(); mdCapasRender(); }
+}
+async function mdCapasSoltar(ev) {
+  ev.preventDefault(); $("#mdSolta")?.classList.remove("sobre");
+  const dt = ev.dataTransfer;
+  const arq = [...(dt.files || [])].find(f => f.type.startsWith("image/"));
+  if (arq) {
+    const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(arq); });
+    CP.foto = { b64, ver: b64 };
+  } else {
+    const html = dt.getData("text/html") || "";
+    let url = (html.match(/<img[^>]+src="([^"]+)"/i) || [])[1] || dt.getData("text/uri-list") || dt.getData("text/plain") || "";
+    url = url.split("\n")[0].trim().replace(/&amp;/g, "&");
+    if (!/^https?:/.test(url)) return aviso("Não deu pra pegar essa imagem. Arraste a foto em si.", "erro", 3500);
+    url = url.replace(/\/(236x|474x|564x|736x)\//, "/originals/");  // Pinterest: pega a foto grande
+    CP.foto = { url, ver: url };
+  }
+  mdCapasRender();
+}
+async function mdGerar() {
+  const corpo = { perfil: CP.perfil };
+  if (CP.foto?.b64) corpo.b64 = CP.foto.b64; else if (CP.foto?.url) corpo.url = CP.foto.url; else corpo.rel = CP.lista.ref;
+  const nome = (S.estado?.perfis || []).find(p => p.id === CP.perfil)?.nome || "";
+  if (await tentar(() => api("/api/capas/gerar", corpo), `Começou: capas de ${nome}`)) {
+    CP.foto = null; CP.perfilGerando = CP.perfil; localStorage.capasPerfil = CP.perfil; mdCapasTick();
+  }
+}
+async function mdParar() { if (await tentar(() => api("/api/capas/parar", {}), "Geração parada")) mdCapasTick(); }
+async function mdLogin() { await tentar(() => api("/api/capas/login", {}), "Abrindo o Chrome das capas pra logar…"); }
+function mdCapasLigar() { if (!CP.perfilGerando) CP.perfilGerando = localStorage.capasPerfil || ""; }
+
 function mdW() { return $("#mdWeb webview"); }
 function mdBuscar() {
   const q = $("#mdQ").value.trim(); if (!q || !mdW()) return;
@@ -875,12 +966,96 @@ function mdNav(a) {
   if (a === "inicio") w.loadURL("https://br.pinterest.com/");
 }
 
+// ----- Bot TikTok: rola o feed no S20 por um tempo por dia em cada conta -----
+const TT = { timer: 0 };
+TELAS.tiktok = async () => {
+  let d; try { d = await api("/api/tiktok"); } catch { return; }
+  const c = d.config, e = d.estado, ag = e.agora;
+  const corSt = { esperando: "", rodando: "azul", feito: "verde", erro: "vermelho" };
+  const nomeSt = { esperando: "Esperando", rodando: "Rodando", feito: "Feito", erro: "Deu erro" };
+  $("#tela").innerHTML = `
+  <div class="tit"><div><h1>Bot TikTok</h1><p>No S20: entra em cada conta e rola o feed por um tempo, como uma pessoa. Curte poucos vídeos e faz no máximo 1 comentário por dia. Nunca manda DM.</p></div>
+    <div class="tt-liga"><label class="tt-sw"><input type="checkbox" ${c.ligado ? "checked" : ""} onchange="ttSalvar({ligado:this.checked})"><i></i></label>
+      <b>${c.ligado ? "Ligado" : "Desligado"}</b></div></div>
+  <div class="tt-grade">
+    <div class="card tt-box">
+      <h3>Agora</h3>
+      ${d.rodando && ag ? `<div class="tt-agora"><span class="md-dot vai"></span><div><b>@${esc(ag.conta)}</b> · ${esc(ag.fase || "")}
+          <small>${ag.videos || 0} vídeos · ${ag.curtidas || 0} curtidas · ${Math.round((Date.now() / 1000 - (ag.inicio || 0)) / 60)} de ${ag.minutos} min</small></div></div>
+          <button class="md-bt2 parar" onclick="ttParar()">Parar</button>`
+        : `<div class="tt-vazio">Parado. ${c.ligado ? "Roda sozinho nos horários abaixo." : "Ligue no botão acima pra rodar sozinho todo dia."}</div>`}
+      <h3 style="margin-top:18px">Hoje</h3>
+      ${e.plano.length ? `<div class="tt-plano">${e.plano.map(s => `<div class="tt-linha"><span class="tt-h">${esc(s.hora)}</span>
+          <span class="tt-c">@${esc(s.conta)}</span><span class="tt-m">${s.min} min</span>
+          <span class="etiq ${corSt[s.status] || ""}">${nomeSt[s.status] || esc(s.status)}</span></div>`).join("")}</div>`
+        : `<div class="tt-vazio">Nenhuma sessão planejada pra hoje.</div>`}
+      <button class="md-bt2" style="margin-top:10px" onclick="ttSalvar({replanejar:true})">Sortear horários de novo</button>
+    </div>
+    <div class="card tt-box">
+      <h3>Aquecendo</h3><p class="tt-sub">Estas rodam todo dia. Quando uma já estiver aquecida, clique em <b>✕ Já aquecida</b> e ela sai do bot. Use o mesmo @ que está logado no TikTok do celular.</p>
+      <div class="tt-contas">${ttLinhas(c, e, d, true) || `<div class="tt-vazio">Nenhuma conta aquecendo.</div>`}</div>
+      ${c.contas.some(x => x.ativa === false) ? `<h3 style="margin-top:18px">Já aquecidas</h3><p class="tt-sub">O bot pula estas.</p>
+      <div class="tt-contas">${ttLinhas(c, e, d, false)}</div>` : ""}
+      <button class="md-bt2" style="margin-top:10px" onclick="ttNova()">+ Adicionar conta</button>
+      <h3 style="margin-top:18px">Ajustes</h3>
+      <div class="tt-aj">
+        <label>Minutos por sessão <span><input type="number" min="2" max="60" value="${c.min_minutos}" onchange="ttSalvar({min_minutos:+this.value})"> a
+          <input type="number" min="2" max="90" value="${c.max_minutos}" onchange="ttSalvar({max_minutos:+this.value})"></span></label>
+        <label>Sessões por dia em cada conta <span><input type="number" min="1" max="4" value="${c.sessoes_por_dia[0]}" onchange="ttSalvar({sessoes_por_dia:[+this.value, ${c.sessoes_por_dia[1]}]})"> a
+          <input type="number" min="1" max="4" value="${c.sessoes_por_dia[1]}" onchange="ttSalvar({sessoes_por_dia:[${c.sessoes_por_dia[0]}, +this.value]})"></span></label>
+        <label>Horário <span>das <input type="number" min="0" max="23" value="${c.janela[0]}" onchange="ttSalvar({janela:[+this.value, ${c.janela[1]}]})"> às
+          <input type="number" min="1" max="24" value="${c.janela[1]}" onchange="ttSalvar({janela:[${c.janela[0]}, +this.value]})"></span></label>
+        <label>Curtidas por sessão <span><input type="number" min="0" max="20" value="${c.curtidas[0]}" onchange="ttSalvar({curtidas:[+this.value, ${c.curtidas[1]}]})"> a
+          <input type="number" min="0" max="20" value="${c.curtidas[1]}" onchange="ttSalvar({curtidas:[${c.curtidas[0]}, +this.value]})"></span></label>
+        <label>Chance de comentar 1 vez no dia <span><input type="number" min="0" max="100" value="${Math.round(c.chance_comentar * 100)}" onchange="ttSalvar({chance_comentar:this.value/100})"> %</span></label>
+      </div>
+      <h3 style="margin-top:18px">Comentários</h3><p class="tt-sub">Um por linha. Sem acento e sem emoji (o celular só digita letras simples).</p>
+      <textarea class="tt-com" onchange="ttSalvar({comentarios:this.value.split('\n').map(x=>x.trim()).filter(Boolean)})">${esc(c.comentarios.join("\n"))}</textarea>
+    </div>
+  </div>
+  <div class="card tt-box"><h3>Histórico</h3><div class="tt-log">${e.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join("") || "Nada ainda."}</div></div>`;
+  clearTimeout(TT.timer);
+  TT.timer = setTimeout(() => { if (S.rota === "tiktok") TELAS.tiktok(); }, d.rodando ? 4000 : 20000);
+};
+function ttLinhas(c, e, d, ativas) {
+  return c.contas.map((ct, i) => ({ ct, i })).filter(({ ct }) => (ct.ativa !== false) === ativas).map(({ ct, i }) => {
+    const t = (e.total || {})[ct.nome] || {}, hoje = e.plano.filter(s => s.conta === ct.nome);
+    const info = t.sessoes ? `${(t.dias || []).length} dia(s) · ${t.sessoes} sessões · ${t.minutos} min` : "Ainda não rodou";
+    const hj = ativas && hoje.length ? ` · hoje ${hoje.map(s => s.hora).join(", ")}` : "";
+    return `<div class="tt-ct ${ativas ? "" : "tt-ok"}">
+      <div class="tt-ctn"><input class="tt-in" value="${esc(ct.nome)}" onchange="ttConta(${i},'nome',this.value.trim().replace(/^@/,''))">
+        <small>${ativas ? "" : "✓ Aquecida · "}${info}${hj}</small></div>
+      ${ativas ? `<button class="md-bt2" onclick="ttRodar('${esc(ct.nome)}')" ${d.rodando ? "disabled" : ""}>Rodar agora</button>
+        <button class="md-bt2 tt-x" title="Já está aquecida: o bot para de rodar nela" onclick="ttConta(${i},'ativa',false)">✕ Já aquecida</button>`
+      : `<button class="md-bt2" onclick="ttConta(${i},'ativa',true)">Voltar a aquecer</button>`}
+      <button class="md-bt2 tt-lixo" title="Tirar da lista" onclick="ttTirar(${i})">🗑</button></div>`;
+  }).join("");
+}
+async function ttNova() {
+  const nome = (prompt("@ da conta no TikTok:") || "").trim().replace(/^@/, ""); if (!nome) return;
+  const d = await api("/api/tiktok"); d.config.contas.push({ nome, ativa: true }); ttSalvar({ contas: d.config.contas });
+}
+async function ttTirar(i) {
+  const d = await api("/api/tiktok"); const ct = d.config.contas[i];
+  if (!confirm(`Tirar @${ct.nome} da lista do bot? (não mexe na conta do TikTok)`)) return;
+  d.config.contas.splice(i, 1); ttSalvar({ contas: d.config.contas });
+}
+async function ttSalvar(x) { if (await tentar(() => api("/api/tiktok/config", x), "Salvo")) TELAS.tiktok(); }
+async function ttConta(i, k, v) {
+  const d = await api("/api/tiktok"); d.config.contas[i][k] = v;
+  ttSalvar({ contas: d.config.contas });
+}
+async function ttRodar(conta) { if (await tentar(() => api("/api/tiktok/rodar", { conta }), `Rodando @${conta}`)) setTimeout(TELAS.tiktok, 1500); }
+async function ttParar() { if (await tentar(() => api("/api/tiktok/parar", {}), "Bot parado")) TELAS.tiktok(); }
+
 TELAS.contas = async () => {
   const cs = filtra(await api("/api/contas"), c => c.conta);
   const cores = ["#3b82f6", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b"];
   $("#tela").innerHTML = `
   <div class="tit"><div><h1>Contas</h1><p>Cada conta abre num Chrome só dela, com login próprio. As contas nunca se misturam.</p></div></div>
-  <div class="ct-grade">${cs.map((c, i) => `
+  ${[["Contas antigas", cs.slice(0, 4), 0], ["Contas novas", cs.slice(4), 4]].filter(g => g[1].length).map(([tit, grupo, off]) => `
+  <h3 class="ct-grupo">${tit} <small>${grupo.length}</small></h3>
+  <div class="ct-grade">${grupo.map((c, j) => { const i = j + off; return `
     <div class="card ct-card">
       <div class="ct-topo">
         <div class="ct-av" style="--c:${cores[i % cores.length]}">${esc(c.conta[0].toUpperCase())}</div>
@@ -900,7 +1075,7 @@ TELAS.contas = async () => {
         <button class="btn fant" title="Abrir o Meta Business Suite" onclick="abrirConta(${js(c.conta)},'business')">${ic("calendario")}Business</button>
       </div>
       <small class="ct-pe">${c.usado ? `Aberta ${ha(c.usado).toLowerCase()}` : "Ainda não foi aberta aqui"}</small>
-    </div>`).join("")}</div>
+    </div>`; }).join("")}</div>`).join("")}
   ${cs.length ? "" : `<div class="vazio">${ic("perfil")}Nenhuma conta. Crie um perfil para cada conta.</div>`}`;
 };
 // ----- interações: comentários "teste" + mensagens da DM, todas as contas juntas (bot_dm/interacoes.json) -----
@@ -910,8 +1085,34 @@ const itCor = c => IT_CORES[[...String(c)].reduce((a, ch) => a + ch.charCodeAt(0
 const itAv = u => `<div class="it-av" style="--c:${itCor(u)}">${esc((u || "?")[0].toUpperCase())}</div>`;
 const itData = t => t ? new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const IT_CST = { respondido: ["bom", "ok", "DM enviada"], pendente: ["amar", "relogio", "Sem resposta"], falhou: ["ruim", "x", "DM falhou"] };
+// botão "Rodar bot agora": manda DM em todas as contas, pausas curtas; timer = fim previsto
+const BOT = { t: null };
+const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+async function botRodar() {
+    const r = await api("/api/bot/rodar", {});
+  if (r?.erro) return alert(r.erro);
+  botTick();
+}
+async function botTick() {
+  clearTimeout(BOT.t);
+  const b = await api("/api/bot"), el = $("#bot-timer"), bt = $("#bot-rodar");
+  if (!el) return;
+  if (b.rodando) {
+    const falta = (b.fim_previsto || b.agora) - b.agora;
+    el.style.display = ""; bt.disabled = true;
+    el.textContent = `Rodando${b.conta ? " @" + b.conta : ""} · ${b.contas_feitas || 0}/${b.contas_total || "?"} contas · falta ~${mmss(falta)}`;
+    BOT.t = setTimeout(botTick, 1000);
+  } else {
+    bt.disabled = false;
+    if (b.acabou && b.agora - b.acabou < 600) { el.style.display = ""; el.textContent = `Bot terminou · ${new Date(b.acabou*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`; }
+    else el.style.display = "none";
+    if (BOT.rodava) TELAS.interacoes();
+  }
+  BOT.rodava = b.rodando;
+}
 TELAS.interacoes = async (so) => {
   if (!so) IT.d = await api("/api/interacoes");
+  setTimeout(botTick, 0);
   const d = IT.d;
   // mostra só uma conta: a do perfil em uso; clicar no nome de outra troca só aqui (não troca o perfil)
   const ativo = S.estado?.perfil?.nome || "";
@@ -953,8 +1154,8 @@ TELAS.interacoes = async (so) => {
     : [["aguardando", "Esperando resposta", nM("aguardando")], ["respondido", "Respondidas", nM("respondido")]];
   const errosConta = Object.entries(d.contas || {}).filter(([c, v]) => !v.ok && c === IT.conta);
   $("#tela").innerHTML = `
-  <div class="tit"><div><h1>Interações</h1><p>Quem comentou “teste” e quem mandou mensagem em cada conta. Clique no nome de outra conta pra ver a dela. As respostas automáticas estão desligadas: o bot só lê, a cada 15 min${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
-    <div class="acoes"><button class="btn" onclick="TELAS.interacoes()">${ic("refazer")}Atualizar</button></div></div>
+  <div class="tit"><div><h1>Interações</h1><p>Quem comentou “teste” e quem mandou mensagem em cada conta. Clique no nome de outra conta pra ver a dela. O bot só roda quando você clica em “Rodar bot agora”: lê comentários e DMs de todas as contas${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
+    <div class="acoes"><span id="bot-timer" class="etiq azul" style="display:none"></span><button class="btn prim" id="bot-rodar" onclick="botRodar()">${ic("conversa")}Rodar bot agora</button><button class="btn" onclick="TELAS.interacoes()">${ic("refazer")}Atualizar</button></div></div>
   <div class="it-contas">${contas.map(c => `<button class="${IT.conta === c ? "on" : ""}" onclick="IT.conta=${js(c)};IT.st='';redesenhar()">
     ${itAv(c)}<span>@${esc(c)}${c === ativo ? `<small>perfil em uso</small>` : ""}</span>${esperando(c) ? `<b class="novo" title="${esperando(c)} esperando resposta">${esperando(c)}</b>` : ""}</button>`).join("")}</div>
   ${errosConta.length ? `<div class="it-aviso">${ic("info")}${errosConta.map(([c, v]) => `@${esc(c)}: ${esc(v.erro || "erro")}`).join(" · ")}</div>` : ""}
@@ -1058,13 +1259,20 @@ TELAS.capas = async (so) => {
   if (!so) await carregar("capas");
   const cs = filtra(S.capas, c => c.nome + c.arquivo);
   $("#tela").innerHTML = `
-  <div class="tit"><div><h1>Capas</h1><p>Fotos usadas na intro. O nome da capa vira o nome da pasta dos vídeos.</p></div></div>
+  <div class="tit"><div><h1>Capas</h1><p>Fotos usadas na intro. O nome da capa vira o nome da pasta dos vídeos.</p></div>
+    <button class="btn ${CS.on ? "pri" : ""}" onclick="CS.on=!CS.on;CS.sel.clear();redesenhar()">${ic("check")}${CS.on ? "Sair da seleção" : "Selecionar"}</button></div>
+  ${CS.on ? `<div class="cs-barra"><b>${CS.sel.size} selecionada(s)</b>
+    <button class="btn peq" onclick="csTodas()">Selecionar todas</button>
+    <button class="btn peq" onclick="CS.sel.clear();redesenhar()">Limpar</button>
+    <button class="btn peq perigo" ${CS.sel.size ? "" : "disabled"} onclick="csRemover()">${ic("lixo")}Remover ${CS.sel.size || ""}</button>
+    <span class="cs-dica">Clique nas fotos pra marcar. Removidas vão para _arquivo/capas_removidas (dá pra recuperar).</span></div>` : ""}
   <div class="solta" id="solta" onclick="$('#arqCapa').click()">${ic("imagem")} Arraste fotos aqui ou clique para escolher (jpg, png, webp)
     <input type="file" id="arqCapa" accept="image/*" multiple hidden></div>
   <div style="height:16px"></div>
   <div class="grade">${cs.map(c => `
-    <div class="item ${c.ativa ? "" : "apagado"}" onclick="abrirCapa(${js(c.rel)})"><div class="tela"><img loading="lazy" src="${thumb(c.rel, 0, 320)}"></div>
+    <div class="item ${c.ativa ? "" : "apagado"} ${CS.on ? "cs-modo" : ""} ${CS.sel.has(c.rel) ? "cs-sel" : ""}" onclick="${CS.on ? `csMarcar(${js(c.rel)})` : `abrirCapa(${js(c.rel)})`}"><div class="tela"><img loading="lazy" src="${thumb(c.rel, 0, 320)}"></div>
       <div class="canto"><span class="etiq azul">${esc(c.pasta)}</span></div>
+      ${CS.on ? `<div class="cs-box">${CS.sel.has(c.rel) ? "✓" : ""}</div>` : ""}
       <div class="rod"><b>${esc(c.nome)}</b><small>${esc(c.arquivo)}</small></div></div>`).join("")}</div>`;
   const z = $("#solta"), inp = $("#arqCapa");
   inp.onchange = () => enviarCapas(inp.files);
@@ -1072,6 +1280,18 @@ TELAS.capas = async (so) => {
   z.ondragleave = () => z.classList.remove("on");
   z.ondrop = e => { e.preventDefault(); z.classList.remove("on"); enviarCapas(e.dataTransfer.files); };
 };
+// seleção de várias capas pra remover de uma vez
+const CS = { on: false, sel: new Set() };
+function csMarcar(r) { CS.sel.has(r) ? CS.sel.delete(r) : CS.sel.add(r); redesenhar(); }
+function csTodas() { filtra(S.capas, c => c.nome + c.arquivo).forEach(c => CS.sel.add(c.rel)); redesenhar(); }
+async function csRemover() {
+  const n = CS.sel.size; if (!n) return;
+  if (!await dialogo({ titulo: `Remover ${n} capa(s)?`, texto: "Elas vão para _arquivo/capas_removidas (dá para recuperar).", ok: `Remover ${n}`, perigo: true })) return;
+  let ok = 0;
+  for (const r of [...CS.sel]) { try { await api("/api/capas/remover", { rel: r }); ok++; CS.sel.delete(r); } catch {} }
+  aviso(`${ok} capa(s) removida(s)`, "ok", 3000);
+  await carregar("capas"); atualizar(); redesenhar();
+}
 async function enviarCapas(files) {
   for (const f of files) {
     const dados = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
@@ -1778,7 +1998,10 @@ async function ugcCopiar() {
 async function ugcMuse() {
   await ugcCopiar().catch(() => {});
   const conta = $("#ugcContaMuse").value;
-  if (await tentar(() => api("/api/contas/abrir", { conta, onde: "muse" }))) aviso(`Abrindo o Muse (meta.ai) no Chrome de @${conta}…`, "ok", 3000);
+  const p = ugcProj()?.prompt_muse || "", texto = p ? (U.d.modelo ? `A atendente: ${U.d.modelo}
+
+` : "") + p : "";
+  if (await tentar(() => api("/api/contas/abrir", { conta, onde: "muse", texto }))) aviso(`Abrindo o Muse no Chrome de @${conta} com o prompt já escrito…`, "ok", 3000);
 }
 async function ugcSubir(f) {
   if (!f) return;

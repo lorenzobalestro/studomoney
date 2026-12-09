@@ -41,6 +41,9 @@ CONTAS = {
     "cecilia": "ceciliatestes",
     "rafa": "rafalimatestes",
     "isa": "isarochatestes",
+    "livia": "livia.investiga",
+    "carol": "carolcasosreais",
+    "lara": "laraflagrou",
 }
 
 # Linhas da DM (cada item vira uma linha).
@@ -56,11 +59,29 @@ assert not any(re.search(r"https?://|\.com|www\.", l) for l in MENSAGEM), "link 
 # Respostas automáticas DESLIGADAS (pedido do usuário em 2026-12-07): o bot só lê
 # comentários e DMs pra aba Interações. Pra voltar a mandar DM/responder, mude pra True.
 ENVIAR = False
+PROGRESSO_ATIVO = False
 
 REELS_OLHADOS = 15          # últimos posts/reels de cada conta
 DIAS_MAX = 3                # só comentários dos últimos N dias
 MAX_DMS_POR_RODADA = 8      # por conta, pra não chamar atenção
 PAUSA_DM = (35, 90)         # segundos entre uma DM e outra
+
+
+PROGRESSO = BASE / "rodada.json"   # rodada rápida (botão no app): progresso + previsão
+SEG_CONTA, SEG_DM = 70, 25           # estimativa: abrir/ler uma conta, mandar uma DM
+
+
+def progresso(**kw):
+    try:
+        d = json.loads(PROGRESSO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    d.update(kw)
+    falta = (d.get("contas_total", 0) - d.get("contas_feitas", 0)) * SEG_CONTA +             max(0, d.get("dms_total", 0) - d.get("dms_feitas", 0)) * SEG_DM
+    d["fim_previsto"] = time.time() + falta if not d.get("acabou") else d.get("acabou")
+    tmp = PROGRESSO.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(PROGRESSO)
 
 
 def log(msg):
@@ -416,6 +437,9 @@ def rodar_conta(p, conta, seco, estado, it, so_ler=False):
         if so_ler or not ENVIAR:
             novos = []
         log(f"{conta}: {len(novos)} comentário(s) novo(s) com teste")
+        if PROGRESSO_ATIVO:
+            d = json.loads(PROGRESSO.read_text(encoding="utf-8"))
+            progresso(conta=usuario, dms_total=d.get("dms_total", 0) + min(len(novos), MAX_DMS_POR_RODADA))
         enviados = 0
         for c in novos:
             if enviados >= MAX_DMS_POR_RODADA:
@@ -437,6 +461,9 @@ def rodar_conta(p, conta, seco, estado, it, so_ler=False):
                         log(f"  não respondi o comentário de @{c['usuario']}: {str(e).splitlines()[0]}")
                 ja["usuarios"].append(c["usuario"])
                 enviados += 1
+                if PROGRESSO_ATIVO:
+                    d = json.loads(PROGRESSO.read_text(encoding="utf-8"))
+                    progresso(dms_feitas=d.get("dms_feitas", 0) + 1)
             except Exception as e:  # noqa: BLE001
                 log(f"  falhou @{c['usuario']}: {str(e).splitlines()[0]}")
                 falhas = ja.setdefault("falhas", {})
@@ -477,7 +504,11 @@ def main():
     ap.add_argument("--conta", choices=CONTAS)
     ap.add_argument("--seco", action="store_true")
     ap.add_argument("--ler", action="store_true", help="só atualiza comentários e DMs pro app, não manda nada")
+    ap.add_argument("--rapido", action="store_true", help="botão do app: manda DM em todas as contas agora, pausas curtas")
     a = ap.parse_args()
+    global ENVIAR, MAX_DMS_POR_RODADA, PAUSA_DM, PROGRESSO_ATIVO
+    if a.rapido:
+        ENVIAR, MAX_DMS_POR_RODADA, PAUSA_DM, PROGRESSO_ATIVO = not a.ler, 999, (10, 20), True
     with sync_playwright() as p:
         if a.login:
             ctx = abrir(p, a.login, visivel=True)
@@ -501,7 +532,12 @@ def main():
             return
         estado = carregar_estado()
         it = carregar_interacoes()
-        for conta in ([a.conta] if a.conta else list(CONTAS)):
+        lista = [a.conta] if a.conta else list(CONTAS)
+        if PROGRESSO_ATIVO:
+            PROGRESSO.unlink(missing_ok=True)
+            progresso(inicio=time.time(), contas_total=len(lista), contas_feitas=0, dms_total=0, dms_feitas=0,
+                      pid=os.getpid(), conta="", acabou=0)
+        for conta in lista:
             try:
                 rodar_conta(p, conta, a.seco, estado, it, so_ler=a.ler)
             except Exception as e:  # noqa: BLE001
@@ -509,8 +545,13 @@ def main():
                 it.setdefault("_minhas", []).append(CONTAS[conta])
                 it.setdefault("contas", {})[CONTAS[conta]] = {"ok": False, "em": time.time(),
                                                               "erro": str(e).splitlines()[0][:120]}
+            if PROGRESSO_ATIVO:
+                d = json.loads(PROGRESSO.read_text(encoding="utf-8"))
+                progresso(contas_feitas=d.get("contas_feitas", 0) + 1)
         salvar_estado(estado)
         salvar_interacoes(it)
+        if PROGRESSO_ATIVO:
+            progresso(acabou=time.time(), conta="")
 
 
 if __name__ == "__main__":
