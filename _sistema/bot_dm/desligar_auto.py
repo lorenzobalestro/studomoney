@@ -1,5 +1,5 @@
 """Desliga a 'Resposta automática' (1ª DM) do Business Suite numa conta do FIDE.
-Uso: python desligar_auto.py cecilia
+Uso: python desligar_auto.py CONTA_CURTA
 """
 import re
 import sys

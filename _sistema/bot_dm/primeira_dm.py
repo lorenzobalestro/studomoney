@@ -1,5 +1,5 @@
 """Liga a 'Resposta automática' (1ª DM) do Business Suite numa conta do FIDE.
-Uso: python primeira_dm.py cecilia
+Uso: python primeira_dm.py CONTA_CURTA
 """
 import re
 import sys

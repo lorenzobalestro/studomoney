@@ -7,9 +7,9 @@ Cada conta usa um perfil de navegador SEPARADO (pasta perfis/<conta>),
 então as contas nunca se misturam.
 
 Uso:
-  python bot_dm.py --login julia     abre o Chrome dessa conta pra você logar (uma vez)
+  python bot_dm.py --login conta1    abre o Chrome dessa conta pra você logar (uma vez)
   python bot_dm.py                   roda uma rodada em todas as contas logadas
-  python bot_dm.py --conta julia     roda só uma conta
+  python bot_dm.py --conta conta1    roda só uma conta
   python bot_dm.py --seco            só mostra quem receberia, não manda nada
 """
 import argparse

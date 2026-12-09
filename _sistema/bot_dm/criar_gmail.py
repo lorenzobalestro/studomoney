@@ -1,5 +1,5 @@
 """Preenche o cadastro do Gmail até a tela de senha e deixa a janela aberta pro usuário terminar.
-Uso: python criar_gmail.py nova1 Lívia Castro liviainvestiga.testes 14 3 2001
+Uso: python criar_gmail.py pasta Nome Sobrenome usuario dia mes ano
 """
 import os
 import sys

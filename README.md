@@ -42,7 +42,7 @@ Você está instalando este projeto no PC (Windows) de um parceiro do autor. Fa�
    **Nunca ligue as contas entre si** (Central de Contas / portfólio da Meta): risco de banimento.
 
 5. **Bot de DM** (opcional): responde quem comenta "teste" com uma DM.
-   - Edite em `_sistema/bot_dm/bot_dm.py` o dicionário `CONTAS` (apelido → @ do Instagram) com as contas **do usuário** e a lista `MENSAGEM` (texto da DM). Os apelidos são os nomes das contas criadas na aba Contas.
+   - Ponha as contas **do usuário** em `_sistema/contas.json` (o instalador cria a partir de `contas.exemplo.json`; fica só neste PC, nunca no git): `instagram` (apelido → @), `business` (business_id e asset_id da URL do Business Suite), `horarios` (8 horários fixos por conta, opcional) e `stories`. O texto da DM é a lista `MENSAGEM` em `_sistema/bot_dm/bot_dm.py`.
    - Teste sem enviar nada: `python _sistema/bot_dm/bot_dm.py --seco`.
    - Só ler comentários e DMs (sem mandar nada) e preencher a aba **Interações** do app: `python _sistema/bot_dm/bot_dm.py --ler`.
    - A aba **Interações** mostra, por conta, quem comentou "teste" e quem mandou mensagem (respondido ou não). Ela lê `_sistema/bot_dm/interacoes.json`, que o bot grava a cada rodada.
@@ -57,6 +57,8 @@ Você está instalando este projeto no PC (Windows) de um parceiro do autor. Fa�
    3. Ligue o cabo. No celular aparece "Permitir depuração USB?": marque **Sempre permitir** e toque em **Permitir**.
    4. `adb devices` tem que mostrar `device` (`unauthorized` = falta o passo 3).
    5. Abra pelo botão **Celular** no app ou pelo atalho **Celular**.
+
+6b. **Rotinas do Claude** (opcional): em `_sistema/rotinas/` estão os prompts das tarefas agendadas (agendar reels todo dia às 07:00, conferir posts à noite) e o roteiro para montar uma conta nova. Crie cada uma como tarefa agendada do Claude Code, trocando `<PROJETO>` pela pasta deste repositório.
 
 7. **Fontes (opcional):** o motor usa as fontes do iPhone (SF Pro) em `_sistema/fontes/` (`SF-Pro-Display-Bold.otf`, `SF-Pro-Display-Semibold.otf`, `SF-Pro-Text-Bold.otf`, `SF-Pro-Text-Semibold.otf`). Têm licença da Apple e não vão no repositório. Sem elas o app usa a Segoe UI. Para o visual de iPhone, baixe em https://developer.apple.com/fonts/ e coloque nessa pasta.
 

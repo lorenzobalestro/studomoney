@@ -48,6 +48,10 @@ if ($status -and $status.loggedIn) {
 #    Pastas de midia que o app usa e que o git nao guarda vazias
 foreach ($p in "Para aprovar", "Para postar", "Perfis", "_arquivo") { New-Item -ItemType Directory -Force (Join-Path $raiz $p) | Out-Null }
 
+#    Contas do Instagram deste PC (fora do git): comeca do modelo
+$contas = Join-Path $raiz "_sistema\contas.json"
+if (-not (Test-Path $contas)) { Copy-Item (Join-Path $raiz "_sistema\contas.exemplo.json") $contas }
+
 # 4) Janela do app (Electron), fora do OneDrive
 Passo "Janela do app (Electron)"
 $eletron = Join-Path $env:LOCALAPPDATA "EstudioRecortes\electron"

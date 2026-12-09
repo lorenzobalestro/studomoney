@@ -2,7 +2,7 @@
 espalhando os 8 do dia em horários com 2h+ de distância (madrugada, manhã, tarde, noite).
 Mantém o mesmo dia; só troca o horário (k-ésimo horário antigo do dia -> k-ésimo novo).
 
-Uso: python reprogramar.py julia [--max N] [--seco]
+Uso: python reprogramar.py CONTA_CURTA [--max N] [--seco]
 """
 import argparse
 import json
