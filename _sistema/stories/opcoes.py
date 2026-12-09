@@ -73,7 +73,8 @@ def render(foto, t1, t2):
 
 if __name__ == "__main__":
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 12
-    contas = ["juliavallentes", "ceciliatestes", "isarochatestes", "rafalimatestes"]
+    contas = (json.loads(open(os.path.join(BASE, "_sistema", "contas.json"), encoding="utf-8").read())
+              if os.path.exists(os.path.join(BASE, "_sistema", "contas.json")) else {}).get("stories", [])
     saida = os.path.join(BASE, "Stories", "opcoes")
     tudo = {}
     for k, conta in enumerate(contas):

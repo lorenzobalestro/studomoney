@@ -46,3 +46,8 @@ _sistema/bot_dm/auto_*.png
 # Bot do TikTok (cada PC tem o seu)
 _sistema/tiktok/config.json
 _sistema/tiktok/estado.json
+
+# Contas (nomes, ids do Business Suite, horarios): so no PC, nunca no git
+_sistema/contas.json
+_sistema/agendador/*-SKILL.md
+_sistema/agendador/prompt_nova_conta.md

@@ -36,15 +36,8 @@ CHROME = next((str(c) for c in [Path(os.environ.get("ProgramFiles", "")) / "Goog
               r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 APP_ID = "936619743392459"
 
-CONTAS = {
-    "julia": "juliavallentes",
-    "cecilia": "ceciliatestes",
-    "rafa": "rafalimatestes",
-    "isa": "isarochatestes",
-    "livia": "livia.investiga",
-    "carol": "carolcasosreais",
-    "lara": "laraflagrou",
-}
+# contas de cada PC: _sistema/contas.json (fora do git; modelo em contas.exemplo.json)
+CONTAS = (json.loads((Path(__file__).resolve().parents[1] / "contas.json").read_text(encoding="utf-8")) if (Path(__file__).resolve().parents[1] / "contas.json").exists() else {}).get("instagram", {})
 
 # Linhas da DM (cada item vira uma linha).
 MENSAGEM = [

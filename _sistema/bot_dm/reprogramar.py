@@ -18,25 +18,10 @@ SECO_DIALOGO = False
 BASE = Path(__file__).resolve().parent
 AGEND = BASE.parent / "agendamentos.json"
 
-IDS = {
-    "julia": ("1540024014633573", "1454416347756318"),
-    "cecilia": ("2780825025654257", "1552297117957378"),
-    "rafa": ("3712241365602483", "1568812979629240"),
-    "isa": ("1038460969291041", "1553190431206940"),
-    "lara": ("1728945268638992", "1484795454717219"),
-}
-ANTIGOS = {
-    "julia": ["08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"],
-    "cecilia": ["08:45", "09:15", "09:45", "10:15", "10:45", "11:15", "11:45", "12:15"],
-    "isa": ["08:40", "09:10", "09:40", "10:10", "10:40", "11:10", "11:40", "12:10"],
-    "rafa": ["08:35", "09:05", "09:35", "10:05", "10:35", "11:05", "11:35", "12:05"],
-}
-NOVOS = {
-    "julia": ["01:20", "05:50", "08:20", "10:50", "13:20", "15:50", "18:50", "21:20"],
-    "cecilia": ["01:55", "06:25", "08:55", "11:25", "13:55", "16:25", "19:25", "21:55"],
-    "rafa": ["00:48", "05:18", "07:48", "10:18", "12:48", "15:18", "18:18", "20:48"],
-    "isa": ["00:12", "06:42", "09:12", "11:42", "14:12", "16:42", "19:42", "22:12"],
-}
+_CFG = json.loads((Path(__file__).resolve().parents[1] / "contas.json").read_text(encoding="utf-8")) if (Path(__file__).resolve().parents[1] / "contas.json").exists() else {}
+IDS = {k: tuple(v) for k, v in _CFG.get("business", {}).items()}  # curto -> (business_id, asset_id)
+ANTIGOS = _CFG.get("horarios_antigos", {})
+NOVOS = _CFG.get("horarios_curto", {})
 MESES = {m: i + 1 for i, m in enumerate(["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
                                          "agosto", "setembro", "outubro", "novembro", "dezembro"])}
 

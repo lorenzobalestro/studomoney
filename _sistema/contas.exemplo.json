@@ -1,0 +1,9 @@
+{
+  "_como_usar": "Copie para contas.json (fica só neste PC, fora do git) e troque pelos dados das suas contas.",
+  "instagram": {"conta1": "usuario_do_instagram"},
+  "business": {"conta1": ["business_id", "asset_id"]},
+  "horarios": {"usuario_do_instagram": ["00:30", "02:30", "04:30", "06:30", "08:00", "09:30", "11:00", "12:30"]},
+  "horarios_curto": {},
+  "horarios_antigos": {},
+  "stories": ["usuario_do_instagram"]
+}

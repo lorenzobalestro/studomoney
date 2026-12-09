@@ -11,16 +11,8 @@ import json, os, re, sys, datetime, random, subprocess
 
 BASE = str(__import__("pathlib").Path(__file__).resolve().parents[2])
 AQUI = os.path.dirname(os.path.abspath(__file__))
-HORAS = {  # 2h+ entre posts, espalhado no dia (regra de 2026-12-07)
-    "juliavallentes": ["01:20", "05:50", "08:20", "10:50", "13:20", "15:50", "18:50", "21:20"],
-    "ceciliatestes": ["01:55", "06:25", "08:55", "11:25", "13:55", "16:25", "19:25", "21:55"],
-    "isarochatestes": ["00:12", "06:42", "09:12", "11:42", "14:12", "16:42", "19:42", "22:12"],
-    "rafalimatestes": ["00:48", "05:18", "07:48", "10:18", "12:48", "15:18", "18:18", "20:48"],
-    # contas novas: madrugada+manha, 1h30-2h (regra de 2026-12-08)
-    "livia.investiga": ["00:00", "02:00", "04:00", "06:00", "07:30", "09:00", "10:30", "12:00"],
-    "carolcasosreais": ["00:15", "02:15", "04:15", "06:15", "07:45", "09:15", "10:45", "12:15"],
-    "laraflagrou": ["00:30", "02:30", "04:30", "06:30", "08:00", "09:30", "11:00", "12:30"],
-}
+HORAS = (json.loads(open(os.path.join(BASE, "_sistema", "contas.json"), encoding="utf-8").read())
+         if os.path.exists(os.path.join(BASE, "_sistema", "contas.json")) else {}).get("horarios", {})  # conta -> 8 horarios
 
 inicio = datetime.date.fromisoformat(sys.argv[1])
 n_dias = int(sys.argv[2]) if len(sys.argv) > 2 else 1

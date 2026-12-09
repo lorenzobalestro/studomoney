@@ -10,7 +10,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from opcoes import BASE, TEXTOS, render
 
-CONTAS = ["juliavallentes", "ceciliatestes", "isarochatestes", "rafalimatestes"]
+CONTAS = (json.loads(open(os.path.join(BASE, "_sistema", "contas.json"), encoding="utf-8").read())
+          if os.path.exists(os.path.join(BASE, "_sistema", "contas.json")) else {}).get("stories", [])
 DUR = 15
 
 

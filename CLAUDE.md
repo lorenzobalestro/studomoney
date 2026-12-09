@@ -8,7 +8,7 @@
 - Depois de editar `servidor.py` ou `chat.py`, o servidor reinicia sozinho quando nada está rodando e a janela recarrega quando `web/` muda. Não mate o servidor pelo chat de dentro do app: o Claude roda dentro dele.
 - Contas do Instagram: aba Contas do app; cada conta tem um perfil de Chrome próprio em `%LOCALAPPDATA%\FIDEStu\contas\<conta>`. Nunca ligue as contas entre si (Central de Contas / portfólio da Meta). Você não digita senhas nem resolve captcha: deixe a tela de login aberta e peça ao usuário.
 - Bot de DM: `_sistema/bot_dm/bot_dm.py` (`--seco` testa sem enviar; `--login <conta>`; `--conta <conta>`). Roda pela tarefa do Windows "FIDE Bot DM comentarios" (criada por `agendar_tarefa.ps1`). Contas e texto da DM ficam no topo do arquivo.
-- Agendar reels/stories: siga `_sistema/agendador/agendar-reels-SKILL.md`, `_sistema/agendador/prompt_nova_conta.md` e `_sistema/stories/semana.py`. Registro em `_sistema/agendamentos.json` (aba Agendados do app).
+- Agendar reels/stories: `_sistema/agendador/agendar.py`, `plano.py`/`plano_variado.py` e `_sistema/stories/semana.py`. Contas em `_sistema/contas.json` (só no PC; modelo em `contas.exemplo.json`). Registro em `_sistema/agendamentos.json` (aba Agendados do app).
 
 
 ## Celular (Android no USB)

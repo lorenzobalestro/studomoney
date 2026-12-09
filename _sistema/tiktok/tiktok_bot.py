@@ -15,14 +15,14 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 CONFIG, ESTADO = AQUI / "config.json", AQUI / "estado.json"
 ADB = __import__("shutil").which("adb") or next((str(a) for a in Path.home().glob("tools/android/scrcpy*/adb.exe")), "adb")
-DEV = ["-s", "RX8T10NE9TT"]
+DEV = ["-s", os.environ["ANDROID_SERIAL"]] if os.environ.get("ANDROID_SERIAL") else []  # sem serial: o unico celular ligado
 PKG = "com.zhiliaoapp.musically"
 ENV = {**os.environ, "MSYS_NO_PATHCONV": "1"}
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 PADRAO = {
     "ligado": False,
-    "contas": [],                 # [{"nome": "isarochatestes", "ativa": true}]  nome = @ no TikTok
+    "contas": [],                 # [{"nome": "minhaconta", "ativa": true}]  nome = @ no TikTok
     "min_minutos": 8, "max_minutos": 20,
     "sessoes_por_dia": [1, 2],    # sorteia entre os dois
     "janela": [9, 23],            # horas do dia em que pode rodar

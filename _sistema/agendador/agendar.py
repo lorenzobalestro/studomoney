@@ -22,7 +22,7 @@ import bot_dm  # noqa: E402
 import reprogramar  # noqa: E402
 
 BASE = AQUI.parent.parent
-CURTO = {v: k for k, v in bot_dm.CONTAS.items()}  # juliavallentes -> julia
+CURTO = {v: k for k, v in bot_dm.CONTAS.items()}  # usuario -> nome curto
 
 
 def legenda(conta):

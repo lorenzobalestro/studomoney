@@ -1,5 +1,5 @@
 """Agenda no celular (app Meta Business Suite, logado na conta) os itens de plano.json de uma conta.
-Uso: python celular.py isarochatestes [limite]
+Uso: python celular.py CONTA [limite]
 Pula itens já registrados em agendamentos.json (mesma conta+data+hora). Para no primeiro erro.
 A legenda vem da área de transferência do celular (sincronizada pelo scrcpy): antes de rodar, copie a legenda no PC
 e cole uma vez na janela do scrcpy (Ctrl+V) para o celular recebê-la."""

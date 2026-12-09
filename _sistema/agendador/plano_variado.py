@@ -1,4 +1,4 @@
-"""Plano de agendamento com horario variado por dia (contas novas, ex.: laraflagrou).
+"""Plano de agendamento com horario variado por dia (contas novas).
 
 Uso: python plano_variado.py CONTA AAAA-MM-DD DIAS
   8 reels/dia, horario muda a cada dia (madrugada+manha, manha+tarde, tarde+noite...),
