@@ -761,3 +761,57 @@ details{margin-top:8px}details summary{cursor:pointer;color:var(--sub);font-size
 .chat-login { padding: 8px 14px 0; }
 .chat-login .conta-ok { opacity: .6; font-size: 11px; }
 .chat-login .dica { margin: 0; }
+
+/* ----- Interações v2 ----- */
+.it-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.it-kpi { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--borda2); background: linear-gradient(135deg, var(--painel), rgba(255,255,255,.02)); }
+.it-kpi-i { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: rgba(59,130,246,.15); color: #93c5fd; }
+.it-kpi-i .i { width: 20px; height: 20px; }
+.it-kpi b { display: block; font-size: 24px; line-height: 1.1; color: var(--txt); }
+.it-kpi span { font-size: 13px; color: var(--sub); }
+.it-kpi small { display: block; font-size: 11.5px; color: var(--fraco); margin-top: 2px; }
+.it-kpi.amar .it-kpi-i { background: rgba(245,158,11,.15); color: #fcd34d; }
+.it-kpi.amar { border-color: #5f4513; }
+.it-kpi.bom .it-kpi-i { background: rgba(34,197,94,.15); color: #86efac; }
+.it-kpi.roxo .it-kpi-i { background: rgba(168,85,247,.15); color: #d8b4fe; }
+.it-kpi.ruim .it-kpi-i { background: rgba(239,68,68,.15); color: #fca5a5; }
+.it-kpi.ruim { border-color: #6b2020; }
+.it-grade { display: grid; grid-template-columns: 270px 1fr; gap: 16px; align-items: start; }
+.it-lista-contas { padding: 8px; position: sticky; top: 12px; max-height: calc(100vh - 140px); overflow: auto; }
+.it-cb { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--sub); font: inherit; cursor: pointer; text-align: left; }
+.it-cb:hover { background: rgba(255,255,255,.04); color: var(--txt); }
+.it-cb.on { background: #13213f; border-color: #2a4fa8; color: #e6efff; }
+.it-cb .it-av { width: 32px; height: 32px; font-size: 14px; }
+.it-av-todas { background: linear-gradient(135deg, #3b82f6, #a855f7); }
+.it-av-todas .i { width: 16px; height: 16px; }
+.it-cbn { flex: 1; min-width: 0; }
+.it-cbn b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it-cbn small { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #64748b; }
+.it-dot.ok { background: #22c55e; } .it-dot.erro { background: #ef4444; }
+.it-cbx { display: flex; gap: 4px; align-items: center; }
+.it-cbx .novo { min-width: 18px; padding: 1px 6px; border-radius: 99px; background: var(--azul); color: #fff; font-size: 11px; text-align: center; }
+.it-cbx em { font-style: normal; min-width: 18px; padding: 1px 6px; border-radius: 99px; background: rgba(168,85,247,.2); color: #d8b4fe; font-size: 11px; text-align: center; }
+.it-sep { height: 1px; background: var(--borda2); margin: 6px 4px; }
+.it-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.it-cab h2 { font-size: 18px; margin: 0; }
+.it-abas { align-items: center; flex-wrap: wrap; }
+.it-filtros { margin: 0 0 0 auto; }
+.it-itens { padding: 4px; }
+.it-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; }
+.it-item + .it-item { border-top: 1px solid var(--borda2); border-radius: 0; }
+.it-item:hover { background: rgba(255,255,255,.025); }
+.it-item.it-nova { background: #0f1a33; }
+.it-item.it-ok { opacity: .72; }
+.it-corpo { flex: 1; min-width: 0; }
+.it-topo { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 13.5px; }
+.it-topo .it-u { font-weight: 600; }
+.it-hora { margin-left: auto; font-size: 11.5px; color: var(--fraco); }
+.it-tag { font-size: 11px; padding: 1px 8px; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.it-bolha { margin-top: 6px; padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: rgba(255,255,255,.05); color: var(--txt); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; display: inline-block; max-width: 100%; }
+.it-bolha.eu { background: rgba(59,130,246,.12); color: #cfe0ff; }
+.it-obs { display: block; color: var(--fraco); margin-top: 4px; font-size: 11.5px; }
+.it-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.it-bts { display: flex; gap: 6px; }
+.it-bts .mini-btn { height: 30px; padding: 0 10px; }
+@media (max-width: 900px) { .it-kpis { grid-template-columns: repeat(2, 1fr); } .it-grade { grid-template-columns: 1fr; } .it-lista-contas { position: static; max-height: none; } }

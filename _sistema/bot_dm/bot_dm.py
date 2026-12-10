@@ -54,14 +54,15 @@ assert not any(re.search(r"https?://|\.com|www\.", l) for l in MENSAGEM), "link 
 ENVIAR = False
 PROGRESSO_ATIVO = False
 
-REELS_OLHADOS = 15          # últimos posts/reels de cada conta
+REELS_OLHADOS = 24          # últimos posts/reels de cada conta
 DIAS_MAX = 3                # só comentários dos últimos N dias
 MAX_DMS_POR_RODADA = 8      # por conta, pra não chamar atenção
 PAUSA_DM = (35, 90)         # segundos entre uma DM e outra
 
 
 PROGRESSO = BASE / "rodada.json"   # rodada rápida (botão no app): progresso + previsão
-SEG_CONTA, SEG_DM = 70, 25           # estimativa: abrir/ler uma conta, mandar uma DM
+PARALELO = 10                        # leitura (--ler): quantas contas ao mesmo tempo, cada uma no seu Chrome
+SEG_CONTA, SEG_DM = 50, 25           # estimativa: abrir/ler uma conta, mandar uma DM
 
 
 def progresso(**kw):
@@ -70,7 +71,7 @@ def progresso(**kw):
     except (OSError, ValueError):
         d = {}
     d.update(kw)
-    falta = (d.get("contas_total", 0) - d.get("contas_feitas", 0)) * SEG_CONTA +             max(0, d.get("dms_total", 0) - d.get("dms_feitas", 0)) * SEG_DM
+    falta = (d.get("contas_total", 0) - d.get("contas_feitas", 0)) * SEG_CONTA / d.get("paralelo", 1) +             max(0, d.get("dms_total", 0) - d.get("dms_feitas", 0)) * SEG_DM
     d["fim_previsto"] = time.time() + falta if not d.get("acabou") else d.get("acabou")
     tmp = PROGRESSO.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
@@ -190,13 +191,19 @@ def comentarios_teste(page, usuario):
     page.on("response", resposta)
     try:
         page.goto(f"https://www.instagram.com/{usuario}/reels/", wait_until="domcontentloaded")
-        page.wait_for_timeout(random.randint(4000, 6000))
-        links = page.eval_on_selector_all('a[href*="/reel/"],a[href*="/p/"]',
-                                          "e => [...new Set(e.map(a => a.getAttribute('href')))]")
+        page.wait_for_timeout(random.randint(2500, 3500))
+        links = []
+        for _ in range(5):  # rola a grade até ter reels suficientes (8 posts/dia x 3 dias)
+            links = page.eval_on_selector_all('a[href*="/reel/"],a[href*="/p/"]',
+                                              "e => [...new Set(e.map(a => a.getAttribute('href')))]")
+            if len(links) >= REELS_OLHADOS:
+                break
+            page.mouse.wheel(0, 4000)
+            page.wait_for_timeout(1500)
         for l in links[:REELS_OLHADOS]:
             reel_atual[0] = "https://www.instagram.com" + l
             page.goto("https://www.instagram.com" + l, wait_until="domcontentloaded")
-            page.wait_for_timeout(random.randint(3500, 6000))
+            page.wait_for_timeout(random.randint(1800, 2800))
             # comentários que já vêm embutidos no HTML da página
             for txt in page.eval_on_selector_all('script[type="application/json"]', "e => e.map(s => s.textContent)"):
                 if '"XIGComment"' in txt:
@@ -284,7 +291,36 @@ def carregar_interacoes():
         return {"comentarios": {}, "mensagens": {}, "contas": {}}
 
 
+class trava_arquivo:
+    """Trava simples entre processos (leitura em paralelo: cada conta num processo grava o mesmo arquivo)."""
+    def __init__(self, arq):
+        self.arq = arq.with_suffix(".lock")
+
+    def __enter__(self):
+        for _ in range(600):
+            try:
+                self.fd = os.open(self.arq, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                return self
+            except FileExistsError:
+                try:  # trava esquecida por processo morto
+                    if time.time() - self.arq.stat().st_mtime > 60:
+                        self.arq.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                time.sleep(0.05)
+        raise TimeoutError("trava de interacoes.json")
+
+    def __exit__(self, *a):
+        os.close(self.fd)
+        self.arq.unlink(missing_ok=True)
+
+
 def salvar_interacoes(it):
+    with trava_arquivo(INTERACOES):
+        _salvar_interacoes(it)
+
+
+def _salvar_interacoes(it):
     """Grava mesclando com o que está no disco: só as contas desta rodada mudam
     (se duas rodadas se cruzarem, uma não apaga a outra)."""
     minhas = set(it.get("_minhas", []))
@@ -385,17 +421,17 @@ def ler_direct(page, usuario):
         for pasta, url in (("caixa", "/direct/inbox/"), ("pedido", "/direct/requests/")):
             pasta_atual[0] = pasta
             page.goto("https://www.instagram.com" + url, wait_until="domcontentloaded")
-            page.wait_for_timeout(random.randint(6000, 8000))
+            page.wait_for_timeout(random.randint(4000, 5000))
             for txt in page.eval_on_selector_all('script[type="application/json"]', "e => e.map(s => s.textContent)"):
                 if "as_ig_direct_thread" in txt:
                     try:
                         processar(json.loads(txt), pasta)
                     except ValueError:
                         pass
-            for _ in range(3):  # rola a lista pra carregar mais conversas
+            for _ in range(2):  # rola a lista pra carregar mais conversas
                 page.mouse.move(300, 500)
                 page.mouse.wheel(0, 3000)
-                page.wait_for_timeout(random.randint(2000, 3000))
+                page.wait_for_timeout(random.randint(1200, 1800))
     finally:
         page.remove_listener("response", resposta)
     return list(threads.values())
@@ -523,6 +559,8 @@ def main():
             except Exception:  # noqa: BLE001
                 pass
             return
+        if a.ler and not a.conta:
+            return ler_em_paralelo(list(CONTAS))
         estado = carregar_estado()
         it = carregar_interacoes()
         lista = [a.conta] if a.conta else list(CONTAS)
@@ -541,10 +579,44 @@ def main():
             if PROGRESSO_ATIVO:
                 d = json.loads(PROGRESSO.read_text(encoding="utf-8"))
                 progresso(contas_feitas=d.get("contas_feitas", 0) + 1)
-        salvar_estado(estado)
+        if not a.ler:  # leitura em paralelo: vários processos, nenhum mexe no estado das DMs
+            salvar_estado(estado)
         salvar_interacoes(it)
         if PROGRESSO_ATIVO:
             progresso(acabou=time.time(), conta="")
+
+
+def ler_em_paralelo(lista):
+    """Só leitura: cada conta num processo próprio (bot_dm.py --ler --conta X), PARALELO de cada vez.
+    50 contas ficam em ~7-9 min em vez de ~1 min e meio cada uma em fila."""
+    import subprocess
+    if PROGRESSO_ATIVO:
+        PROGRESSO.unlink(missing_ok=True)
+        progresso(inicio=time.time(), contas_total=len(lista), contas_feitas=0, dms_total=0, dms_feitas=0,
+                  pid=os.getpid(), conta="", acabou=0, paralelo=min(PARALELO, len(lista)))
+    fila, rodando, feitas = list(lista), {}, 0
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    while fila or rodando:
+        while fila and len(rodando) < PARALELO:
+            c = fila.pop(0)
+            rodando[c] = (subprocess.Popen([sys.executable, __file__, "--ler", "--conta", c], cwd=str(BASE),
+                                           creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
+                          time.time())
+            time.sleep(random.uniform(1, 3))  # não abre todos os Chrome no mesmo segundo
+        for c, (pr, t0) in list(rodando.items()):
+            if pr.poll() is None and time.time() - t0 > 300:  # conta travada: desiste dela
+                pr.kill()
+                log(f"{c}: passou de 5 min, parei")
+            if pr.poll() is not None:
+                del rodando[c]
+                feitas += 1
+                if PROGRESSO_ATIVO:
+                    progresso(contas_feitas=feitas, conta=", ".join(CONTAS[x] for x in rodando))
+        if PROGRESSO_ATIVO and rodando:
+            progresso(conta=", ".join(CONTAS[x] for x in rodando))
+        time.sleep(1)
+    if PROGRESSO_ATIVO:
+        progresso(acabou=time.time(), conta="")
 
 
 if __name__ == "__main__":

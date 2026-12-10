@@ -170,7 +170,7 @@ def toque(x, y, espera=1.2):
 
 
 def em_frente():
-    return PKG in sh("dumpsys", "window", "windows").split("mCurrentFocus")[-1][:200]
+    return PKG in sh("dumpsys", "window").split("mCurrentFocus")[-1][:200]
 
 
 def tela_ligada():
@@ -192,6 +192,11 @@ def trocar_conta(nome):
     W, H = tela()
     p = achar(lambda t, d: t == "perfil" or d == "perfil" or t == "profile" or d == "profile")
     toque(*(p or (W * 0.9, H * 0.96)), espera=3)
+    # já está nessa conta? (o perfil mostra "@nome")
+    if achar(lambda t, d: t == "@" + nome.lower(), tentativas=2):
+        inicio = achar(lambda t, d: t in ("início", "inicio", "home") or d in ("início", "inicio", "home"))
+        toque(*(inicio or (W * 0.1, H * 0.96)), espera=3)
+        return
     seletor = achar(lambda t, d: ("trocar" in d or "switch" in d or "conta" in d) and len(d) < 60, tentativas=2)
     if not seletor:  # o nome da conta no topo do perfil abre a lista
         seletor = (W // 2, int(H * 0.07))

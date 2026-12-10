@@ -1079,7 +1079,7 @@ TELAS.contas = async () => {
   ${cs.length ? "" : `<div class="vazio">${ic("perfil")}Nenhuma conta. Crie um perfil para cada conta.</div>`}`;
 };
 // ----- interações: comentários "teste" + mensagens da DM, todas as contas juntas (bot_dm/interacoes.json) -----
-const IT = { d: null, aba: "comentarios", st: "", conta: "", perfil: "" };
+const IT = { d: null, aba: "mensagens", st: "", conta: "", perfil: "" };
 const IT_CORES = ["#3b82f6", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b", "#22c55e", "#ef4444", "#eab308"];
 const itCor = c => IT_CORES[[...String(c)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % IT_CORES.length];
 const itAv = u => `<div class="it-av" style="--c:${itCor(u)}">${esc((u || "?")[0].toUpperCase())}</div>`;
@@ -1113,61 +1113,84 @@ async function botTick() {
 TELAS.interacoes = async (so) => {
   if (!so) IT.d = await api("/api/interacoes");
   setTimeout(botTick, 0);
-  const d = IT.d;
-  // mostra só uma conta: a do perfil em uso; clicar no nome de outra troca só aqui (não troca o perfil)
-  const ativo = S.estado?.perfil?.nome || "";
-  if (IT.perfil !== ativo) { IT.perfil = ativo; IT.conta = ativo; IT.st = ""; }
+  const d = IT.d, TODAS = "__todas";
   const contas = (S.estado?.perfis || []).map(p => p.nome);
   [...d.comentarios, ...d.mensagens].forEach(x => { if (!contas.includes(x.conta)) contas.push(x.conta); });
-  if (!contas.includes(IT.conta)) IT.conta = contas[0] || "";
-  const daConta = l => l.filter(x => x.conta === IT.conta);
-  const esperando = c => d.mensagens.filter(m => m.conta === c && !m.de_mim).length;
-  const coms = daConta(d.comentarios), msgs = daConta(d.mensagens);
+  if (!IT.conta || (IT.conta !== TODAS && !contas.includes(IT.conta))) IT.conta = TODAS;
+  if (!IT.aba || IT.aba === "comentarios" && IT.primeira === undefined) { IT.aba = "mensagens"; IT.primeira = 1; }
   const stC = c => c.status || "pendente";
   const stM = m => m.de_mim ? "respondido" : "aguardando";
-  let lista;
-  if (IT.aba === "comentarios") {
-    lista = filtra(coms.filter(c => !IT.st || stC(c) === IT.st), c => c.usuario + c.texto + c.conta);
-  } else {
-    lista = filtra(msgs.filter(m => !IT.st || stM(m) === IT.st), m => m.usuario + m.nome + m.ultima + m.conta);
-  }
+  const daConta = l => IT.conta === TODAS ? l : l.filter(x => x.conta === IT.conta);
+  const coms = daConta(d.comentarios), msgs = daConta(d.mensagens);
+  const esperandoDe = c => d.mensagens.filter(m => m.conta === c && !m.de_mim).length;
+  const comsDe = c => d.comentarios.filter(x => x.conta === c).length;
+  const info = c => (d.contas || {})[c] || null;
+  const totEsp = d.mensagens.filter(m => !m.de_mim).length, totNaoLida = d.mensagens.filter(m => m.nao_lida).length;
+  const totCom = d.comentarios.length, totComPend = d.comentarios.filter(c => stC(c) === "pendente").length;
+  const lidas = contas.filter(c => info(c)?.ok).length, comErro = contas.filter(c => info(c) && !info(c).ok);
+  const nunca = contas.filter(c => !info(c));
+  let lista = IT.aba === "comentarios"
+    ? filtra(coms.filter(c => !IT.st || stC(c) === IT.st), c => c.usuario + c.texto + c.conta)
+    : filtra(msgs.filter(m => !IT.st || stM(m) === IT.st), m => m.usuario + m.nome + m.ultima + m.conta);
+  if (IT.aba === "mensagens") lista.sort((x, y) => (x.de_mim - y.de_mim) || ((y.quando || 0) - (x.quando || 0)));
+  const tagConta = c => IT.conta === TODAS ? `<span class="it-tag" style="--c:${itCor(c)}">@${esc(c)}</span>` : "";
   const linhaC = c => {
     const [cls, ico, txt] = IT_CST[stC(c)] || ["", "info", stC(c)];
-    const dm = c.dm ? (c.dm.de_mim ? `<span class="etiq cinza" title="Última msg da DM é sua">DM: você falou por último</span>`
+    const dm = c.dm ? (c.dm.de_mim ? `<span class="etiq cinza">DM: você falou por último</span>`
                                    : `<span class="etiq azul" title="${esc(c.dm.ultima)}">${ic("conversa")}Respondeu na DM</span>`) : "";
-    return `<div class="linha it-linha">${itAv(c.usuario)}
-      <div class="meio"><b><a class="it-u" onclick="itPerfil(${js(c.usuario)})">@${esc(c.usuario)}</a> <span class="it-em">comentou</span></b>
-        <small>“${esc(c.texto)}” · ${itData(c.quando || c.visto_em)}${c.obs ? ` · ${esc(c.obs)}` : ""}</small></div>
-      ${dm}<span class="etiq ${cls}">${ic(ico)}${txt}</span>
-      ${c.reel ? `<button class="btn fant mini-btn" title="Abrir o reel" onclick="itLink(${js(c.reel)})">${ic("filme")}</button>` : ""}
-      <button class="btn fant mini-btn" title="Abrir a DM de @${esc(c.conta)}" onclick="abrirConta(${js(c.conta)},'dm')">${ic("conversa")}</button></div>`;
+    return `<div class="it-item">${itAv(c.usuario)}
+      <div class="it-corpo"><div class="it-topo"><a class="it-u" onclick="itPerfil(${js(c.usuario)})">@${esc(c.usuario)}</a><span class="it-em">comentou</span>${tagConta(c.conta)}<span class="it-hora">${itData(c.quando || c.visto_em)}</span></div>
+        <div class="it-bolha">“${esc(c.texto)}”</div>${c.obs ? `<small class="it-obs">${esc(c.obs)}</small>` : ""}</div>
+      <div class="it-lado">${dm}<span class="etiq ${cls}">${ic(ico)}${txt}</span>
+        <div class="it-bts">${c.reel ? `<button class="btn fant mini-btn" title="Abrir o reel" onclick="itLink(${js(c.reel)})">${ic("filme")}</button>` : ""}
+        <button class="btn fant mini-btn" title="Abrir a DM de @${esc(c.conta)}" onclick="abrirConta(${js(c.conta)},'dm')">${ic("conversa")}</button></div></div></div>`;
   };
-  const linhaM = m => `<div class="linha it-linha${m.nao_lida ? " it-nova" : ""}">${itAv(m.usuario)}
-      <div class="meio"><b><a class="it-u" onclick="itPerfil(${js(m.usuario)})">@${esc(m.usuario)}</a>${m.nome ? ` <span class="it-em">${esc(m.nome)}</span>` : ""}${m.pasta === "pedido" ? ` <span class="etiq cinza">Pedido de mensagem</span>` : ""}</b>
-        <small>${m.de_mim ? "<i>Você:</i> " : ""}${esc(m.ultima)} · ${itData(m.quando)}</small></div>
-      ${m.nao_lida ? `<span class="etiq azul">Não lida</span>` : ""}
-      <span class="etiq ${m.de_mim ? "bom" : "amar"}">${ic(m.de_mim ? "ok" : "relogio")}${m.de_mim ? "Respondida" : "Esperando resposta"}</span>
-      <button class="btn fant mini-btn" title="Abrir a DM de @${esc(m.conta)}" onclick="abrirConta(${js(m.conta)},'dm')">${ic("conversa")}</button></div>`;
+  const linhaM = m => `<div class="it-item${m.nao_lida ? " it-nova" : ""}${m.de_mim ? " it-ok" : ""}">${itAv(m.usuario)}
+      <div class="it-corpo"><div class="it-topo"><a class="it-u" onclick="itPerfil(${js(m.usuario)})">@${esc(m.usuario)}</a>${m.nome ? `<span class="it-em">${esc(m.nome)}</span>` : ""}${m.pasta === "pedido" ? `<span class="etiq cinza">Pedido</span>` : ""}${tagConta(m.conta)}<span class="it-hora">${itData(m.quando)}</span></div>
+        <div class="it-bolha ${m.de_mim ? "eu" : ""}">${m.de_mim ? "<i>Você:</i> " : ""}${esc(m.ultima)}</div></div>
+      <div class="it-lado">${m.nao_lida ? `<span class="etiq azul">Não lida</span>` : ""}
+        <span class="etiq ${m.de_mim ? "bom" : "amar"}">${ic(m.de_mim ? "ok" : "relogio")}${m.de_mim ? "Respondida" : "Esperando você"}</span>
+        <div class="it-bts"><button class="btn prim mini-btn" title="Abrir a DM de @${esc(m.conta)} no Chrome" onclick="abrirConta(${js(m.conta)},'dm')">${ic("conversa")}Responder</button></div></div></div>`;
   const nC = s => coms.filter(c => stC(c) === s).length, nM = s => msgs.filter(m => stM(m) === s).length;
   const filtrosSt = IT.aba === "comentarios"
-    ? [["respondido", "DM enviada", nC("respondido")], ["pendente", "Sem resposta", nC("pendente")], ["falhou", "DM falhou", nC("falhou")]]
-    : [["aguardando", "Esperando resposta", nM("aguardando")], ["respondido", "Respondidas", nM("respondido")]];
-  const errosConta = Object.entries(d.contas || {}).filter(([c, v]) => !v.ok && c === IT.conta);
+    ? [["pendente", "Sem resposta", nC("pendente")], ["respondido", "DM enviada", nC("respondido")], ["falhou", "DM falhou", nC("falhou")]]
+    : [["aguardando", "Esperando você", nM("aguardando")], ["respondido", "Respondidas", nM("respondido")]];
+  const estConta = c => { const i = info(c); return !i ? ["cinza", "Ainda não lida"] : i.ok ? ["ok", `Lida ${ha(i.em).toLowerCase()}`] : ["erro", i.erro || "Erro"]; };
+  const btConta = (c, rot, sub, esp, ncom, st) => `<button class="it-cb ${IT.conta === c ? "on" : ""}" onclick="IT.conta=${js(c)};IT.st='';redesenhar()">
+      ${c === TODAS ? `<div class="it-av it-av-todas">${ic("conversa")}</div>` : itAv(c)}
+      <span class="it-cbn"><b>${esc(rot)}</b><small>${st ? `<i class="it-dot ${st}"></i>` : ""}${esc(sub)}</small></span>
+      <span class="it-cbx">${esp ? `<b class="novo" title="${esp} esperando você">${esp}</b>` : ""}${ncom ? `<em title="comentaram teste">${ncom}</em>` : ""}</span></button>`;
+  const kpi = (n, t, sub, cor, ico) => `<div class="it-kpi ${cor}"><div class="it-kpi-i">${ic(ico)}</div><div><b>${n}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div></div>`;
+  const nomeSel = IT.conta === TODAS ? "Todas as contas" : "@" + IT.conta;
+  const errSel = IT.conta !== TODAS && info(IT.conta) && !info(IT.conta).ok ? info(IT.conta) : null;
   $("#tela").innerHTML = `
-  <div class="tit"><div><h1>Interações</h1><p>Quem comentou “teste” e quem mandou mensagem em cada conta. Clique no nome de outra conta pra ver a dela. O bot só roda quando você clica em “Rodar bot agora”: lê comentários e DMs de todas as contas${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
-    <div class="acoes"><span id="bot-timer" class="etiq azul" style="display:none"></span><button class="btn prim" id="bot-rodar" onclick="botRodar()">${ic("conversa")}Rodar bot agora</button><button class="btn" onclick="TELAS.interacoes()">${ic("refazer")}Atualizar</button></div></div>
-  <div class="it-contas">${contas.map(c => `<button class="${IT.conta === c ? "on" : ""}" onclick="IT.conta=${js(c)};IT.st='';redesenhar()">
-    ${itAv(c)}<span>@${esc(c)}${c === ativo ? `<small>perfil em uso</small>` : ""}</span>${esperando(c) ? `<b class="novo" title="${esperando(c)} esperando resposta">${esperando(c)}</b>` : ""}</button>`).join("")}</div>
-  ${errosConta.length ? `<div class="it-aviso">${ic("info")}${errosConta.map(([c, v]) => `@${esc(c)}: ${esc(v.erro || "erro")}`).join(" · ")}</div>` : ""}
-  <div class="it-abas">
-    <button class="${IT.aba === "comentarios" ? "on" : ""}" onclick="IT.aba='comentarios';IT.st='';redesenhar()">${ic("texto")}Comentaram “teste”<span class="n">${coms.length}</span></button>
-    <button class="${IT.aba === "mensagens" ? "on" : ""}" onclick="IT.aba='mensagens';IT.st='';redesenhar()">${ic("conversa")}Mandaram mensagem<span class="n">${msgs.length}</span>${nM("aguardando") ? `<b class="novo">${nM("aguardando")}</b>` : ""}</button>
+  <div class="tit"><div><h1>Interações</h1><p>Mensagens e comentários “teste” das ${contas.length} contas. O bot só lê (não manda nada) e roda quando você clica em <b>Ler todas agora</b>${d.atualizado ? ` · última leitura ${ha(d.atualizado).toLowerCase()}` : ""}.</p></div>
+    <div class="acoes"><span id="bot-timer" class="etiq azul" style="display:none"></span><button class="btn prim" id="bot-rodar" onclick="botRodar()">${ic("refazer")}Ler todas agora</button><button class="btn" onclick="TELAS.interacoes()">${ic("refazer")}Atualizar tela</button></div></div>
+  <div class="it-kpis">
+    ${kpi(totEsp, "esperando você", totNaoLida ? `${totNaoLida} não lida(s)` : "na DM de todas as contas", totEsp ? "amar" : "bom", "relogio")}
+    ${kpi(d.mensagens.length, "conversas na DM", `${d.mensagens.length - totEsp} já respondidas`, "azul", "conversa")}
+    ${kpi(totCom, "comentaram “teste”", totComPend ? `${totComPend} sem DM` : "últimos 3 dias", "roxo", "texto")}
+    ${kpi(`${lidas}/${contas.length}`, "contas lidas", comErro.length ? `${comErro.length} com problema` : nunca.length ? `${nunca.length} nunca lida(s)` : "todas ok", comErro.length ? "ruim" : "bom", comErro.length ? "info" : "ok")}
   </div>
-  <div class="filtros">
-    ${filtrosSt.map(([s, t, n]) => `<span class="chip ${IT.st === s ? "on" : ""}" onclick="IT.st=IT.st===${js(s)}?'':${js(s)};redesenhar()">${t}<span class="n">${n}</span></span>`).join("")}
-  </div>
-  <div class="card">${lista.map(IT.aba === "comentarios" ? linhaC : linhaM).join("") ||
-    `<div class="vazio">${ic("conversa")}${IT.aba === "comentarios" ? `Ninguém comentou “teste” em @${esc(IT.conta)} ainda (ou nada com esse filtro).` : `Nenhuma mensagem em @${esc(IT.conta)} (ou nada com esse filtro).`}</div>`}</div>`;
+  <div class="it-grade">
+    <aside class="card it-lista-contas">
+      ${btConta(TODAS, "Todas as contas", `${contas.length} contas`, totEsp, totCom, "")}
+      <div class="it-sep"></div>
+      ${contas.map(c => { const [st, sub] = estConta(c); return btConta(c, "@" + c, sub, esperandoDe(c), comsDe(c), st); }).join("")}
+    </aside>
+    <section>
+      <div class="it-cab"><h2>${esc(nomeSel)}</h2>${IT.conta !== TODAS ? `<button class="btn fant mini-btn" onclick="abrirConta(${js(IT.conta)},'dm')">${ic("conversa")}Abrir DM no Chrome</button>` : ""}</div>
+      ${errSel ? `<div class="it-aviso">${ic("info")}@${esc(IT.conta)}: ${esc(errSel.erro || "erro")}${errSel.erro === "deslogada" ? " · entre de novo nessa conta no Chrome dela" : ""}</div>` : ""}
+      ${IT.conta === TODAS && comErro.length ? `<div class="it-aviso">${ic("info")}${comErro.map(c => `@${esc(c)}: ${esc(info(c).erro || "erro")}`).join(" · ")}</div>` : ""}
+      <div class="it-abas">
+        <button class="${IT.aba === "mensagens" ? "on" : ""}" onclick="IT.aba='mensagens';IT.st='';redesenhar()">${ic("conversa")}Mensagens<span class="n">${msgs.length}</span>${nM("aguardando") ? `<b class="novo">${nM("aguardando")}</b>` : ""}</button>
+        <button class="${IT.aba === "comentarios" ? "on" : ""}" onclick="IT.aba='comentarios';IT.st='';redesenhar()">${ic("texto")}Comentaram “teste”<span class="n">${coms.length}</span></button>
+        <div class="filtros it-filtros">${filtrosSt.map(([s, t, n]) => `<span class="chip ${IT.st === s ? "on" : ""}" onclick="IT.st=IT.st===${js(s)}?'':${js(s)};redesenhar()">${t}<span class="n">${n}</span></span>`).join("")}</div>
+      </div>
+      <div class="card it-itens">${lista.map(IT.aba === "comentarios" ? linhaC : linhaM).join("") ||
+        `<div class="vazio">${ic(IT.aba === "comentarios" ? "texto" : "conversa")}${IT.aba === "comentarios" ? `Ninguém comentou “teste” ${IT.conta === TODAS ? "em nenhuma conta" : "em " + esc(nomeSel)} nos últimos dias.` : `Nenhuma mensagem ${IT.conta === TODAS ? "em nenhuma conta" : "em " + esc(nomeSel)}${IT.st ? " com esse filtro" : ""}.`}</div>`}</div>
+    </section>
+  </div>`;
 };
 function itLink(u) { window.open(u, "_blank"); }
 function itPerfil(u) { window.open("https://www.instagram.com/" + encodeURIComponent(u) + "/", "_blank"); }
